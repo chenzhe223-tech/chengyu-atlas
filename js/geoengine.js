@@ -55,3 +55,60 @@ window.ChengyuGeoEngine = (function createGeoEngine(){
   }
   return {bounds,query,normalizeOSM,normalizeOverture,stats,loadOSM};
 })();
+
+(function mountGeoEngine(){
+  document.addEventListener("DOMContentLoaded",()=>{
+    const $=id=>document.getElementById(id);
+    const panel=$("geoEnginePanel");if(!panel)return;
+    const api=window.ChengyuGeoEngine, layers={}, datasets={};
+    let active=null, generation=0,busy=false;
+    function selection(){
+      if(!CITIES.length||!map)return null;
+      const c=getCity(),l=getLandmark();
+      return {key:c.id+"/"+l.id+"/"+l.lat+"/"+l.lng,name:l.name,bbox:api.bounds(l.lat,l.lng)};
+    }
+    function sync(){
+      let next;try{next=selection();}catch(e){$("geoEngineStatus").textContent=e.message;return null;}
+      if(!next)return null;
+      if(active?.key!==next.key){
+        generation++;active=next;for(const k of Object.keys(layers)){layers[k].remove();delete layers[k];delete datasets[k];}
+        $("geoEngineStatus").textContent="待查询 · "+next.name+" · 地标坐标来自现有目录，尚未独立核验";
+        $("geoEngineStats").textContent="";$("geoEngineExport").disabled=true;
+      }
+      return next;
+    }
+    function show(k,data){
+      const replacement=L.geoJSON(data,{style:f=>({color:k==="overture"?"#9333ea":({building:"#b45309",road:"#64748b",water:"#2563eb",bridge:"#dc2626"}[f.properties.kind]||"#64748b"),weight:f.properties.kind==="road"?2:1,fillOpacity:.18})});
+      if(layers[k])layers[k].remove();
+      layers[k]=replacement.addTo(map);datasets[k]=data;
+      $("geoEngineStats").textContent=Object.entries(datasets).map(([key,d])=>{const s=api.stats(d);return key.toUpperCase()+"：建筑 "+s.buildings+"，实测/记录高度字段 "+s.knownHeight+"，道路 "+s.roads+"，水系 "+s.water+"，桥梁 "+s.bridges+"，未解析 "+s.unresolved;}).join(" | ");
+      $("geoEngineExport").disabled=false;
+      $("geoEngineStatus").textContent="数据已载入（非地理验收通过）；缺失高度保留为空，关系几何及覆盖率待核验。";
+    }
+    $("geoEngineFetch").addEventListener("click",async()=>{
+      const s=sync();if(!s||busy)return;
+      const token=generation;busy=true;$("geoEngineFetch").disabled=true;$("geoEngineStatus").textContent="正在查询 OSM…";
+      try{const data=await api.loadOSM(s.bbox);sync();if(token===generation)show("osm",data);}
+      catch(e){sync();if(token===generation)$("geoEngineStatus").textContent="OSM 获取失败："+e.message+"；未生成替代建筑，请稍后手动重试。";}
+      finally{busy=false;$("geoEngineFetch").disabled=false;}
+    });
+    $("geoEngineCommand").addEventListener("click",()=>{
+      const s=sync();if(!s)return;
+      const cmd="uvx overturemaps download --bbox="+s.bbox.join(",")+" -f geojson --type=building -o buildings.geojson";
+      $("geoEngineCli").textContent=cmd;$("geoEngineCli").hidden=false;
+      if(navigator.clipboard)navigator.clipboard.writeText(cmd).catch(()=>{});
+    });
+    $("geoEngineImport").addEventListener("change",async e=>{
+      const f=e.target.files?.[0];e.target.value="";const s=sync();if(!f||!s)return;const token=generation;
+      try{if(f.size>10000000)throw Error("文件超过 10 MB，请缩小 AOI");const data=api.normalizeOverture(JSON.parse(await f.text()),s.bbox);sync();if(token===generation)show("overture",data);}
+      catch(err){if(token===generation)$("geoEngineStatus").textContent="Overture 导入失败："+err.message;}
+    });
+    $("geoEngineExport").addEventListener("click",()=>{
+      const s=sync();if(!s||!Object.keys(datasets).length)return;
+      const blob=new Blob([JSON.stringify({schema:"chengyu.geo-evidence.v1",landmark:s.name,bbox:s.bbox,geography_verified:false,datasets},null,2)],{type:"application/json"});
+      const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="chengyu-geo-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    });
+    const hud=$("hudLandmarkName");if(hud)new MutationObserver(sync).observe(hud,{childList:true,characterData:true,subtree:true});
+    sync();
+  });
+})();
