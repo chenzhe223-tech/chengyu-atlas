@@ -1,0 +1,208 @@
+{
+  "perspectives": [
+    {
+      "id": "macro",
+      "name": "宏观鸟瞰全景",
+      "en": "Axonometric Macro",
+      "pitch": 45,
+      "fov": 62,
+      "desc": "城市轴线与水系全览",
+      "beijingImg": "beijing_macro.webp"
+    },
+    {
+      "id": "closeup",
+      "name": "微缩轴测特写",
+      "en": "Isometric Close-Up",
+      "pitch": 30,
+      "fov": 32,
+      "desc": "古建与现代街区碰撞",
+      "beijingImg": "beijing_closeup.webp"
+    },
+    {
+      "id": "axis",
+      "name": "中轴长焦压缩",
+      "en": "Central-Axis Telephoto",
+      "pitch": 18,
+      "fov": 22,
+      "desc": "极致对称礼制纵深",
+      "beijingImg": "beijing_axis.webp"
+    },
+    {
+      "id": "oblique",
+      "name": "低空斜角漫游",
+      "en": "Low-Angle Oblique",
+      "pitch": 25,
+      "fov": 44,
+      "desc": "街巷烟火与立面细节",
+      "beijingImg": "beijing_street.webp"
+    }
+  ],
+  "studioStyles": [
+    {
+      "id": "original",
+      "name": "原版矿物等轴测",
+      "en": "Mineral Isometric",
+      "css": "style-original",
+      "dot": "#C93B2B",
+      "token": "ultra-crisp flat-shaded architectural isometric illustration, mineral pigments (#A8D5CE celadon sky, #C93B2B vermilion, #D9942A glazed ochre, #2A4B8D cobalt), crisp 45-deg geometric shadows"
+    },
+    {
+      "id": "shanshui",
+      "name": "青绿山水微缩",
+      "en": "Shanshui Cyan-Gold",
+      "css": "style-shanshui",
+      "dot": "#2A7F62",
+      "token": "Song Dynasty blue-green shanshui mineral pigment palette merged with crisp isometric urban architecture, malachite green hills, gold leaf outlines, mist bands"
+    },
+    {
+      "id": "cyber",
+      "name": "赛博霓虹夜景",
+      "en": "Cyber Neon Night",
+      "css": "style-cyber",
+      "dot": "#3B82F6",
+      "token": "isometric architectural night diorama, deep indigo sky, glowing warm amber window grids, magenta and cyan neon street signs, reflective wet asphalt"
+    },
+    {
+      "id": "riso",
+      "name": "复古孔版印刷",
+      "en": "Risograph Vintage",
+      "css": "style-riso",
+      "dot": "#D9942A",
+      "token": "mid-century Japanese risograph print city poster, halftone ink grain, slight overprint misregistration, warm cream paper stock, vermilion and teal spot inks"
+    },
+    {
+      "id": "papercut",
+      "name": "3D纸雕立体书",
+      "en": "Paper-Cut Maquette",
+      "css": "style-papercut",
+      "dot": "#E07A5F",
+      "token": "layered tactile 3D architectural paper-cut pop-up maquette, matte cotton cardstock edges, soft studio ambient occlusion shadows, miniature handcrafted feel"
+    },
+    {
+      "id": "blueprint",
+      "name": "GIS白模蓝图",
+      "en": "GIS Blueprint",
+      "css": "style-blueprint",
+      "dot": "#2A4B8D",
+      "token": "precision cyanotype architectural GIS axonometric blueprint, white technical linework on Prussian blue drafting grid, elevation contour lines and coordinate ticks"
+    }
+  ],
+  "citywalkStyles": [
+    {
+      "id": "eurocomic",
+      "name": "法比欧漫清线",
+      "en": "LIGNE CLAIRE COMIC",
+      "dot": "#D95D39",
+      "exactCityId": "qingdao",
+      "exactArt": "cw_ref_euro.webp",
+      "gradeCss": "cw-grade-eurocomic",
+      "motionDesc": "脉冲漫画打卡点 + 动态漫步路径",
+      "desc": "丁丁历险记清线漫画架构：粗黑漫画框线、双语手写粗体报头、美食对白气泡与底部标准图例栏。"
+    },
+    {
+      "id": "gongbi",
+      "name": "新国风青绿工笔",
+      "en": "SONG GONGBI MAP",
+      "dot": "#2A7F62",
+      "exactCityId": "hangzhou",
+      "exactArt": "cw_ref_gongbi.webp",
+      "gradeCss": "cw-grade-gongbi",
+      "motionDesc": "飘落金桂/花瓣 + 朱砂流光印章",
+      "desc": "宋风宣纸设色架构：右置竖排宋体书法题签、朱砂阳文季节闲章、青绿山水留白与典雅美食雅签。"
+    },
+    {
+      "id": "watercolor",
+      "name": "治愈手绘水彩",
+      "en": "COZY WATERCOLOR",
+      "dot": "#E07A8F",
+      "exactCityId": "suzhou",
+      "exactArt": "cw_ref_watercolor.webp",
+      "gradeCss": "cw-grade-watercolor",
+      "motionDesc": "暖光微闪 + 俏皮贴纸呼吸动效",
+      "desc": "小红书爆款探店手账架构：奶油水彩底纹、虚线分区卡片、顶部手账胶带标题与底部编号打卡清单。"
+    },
+    {
+      "id": "anime",
+      "name": "赛博日漫黄昏",
+      "en": "SHINKAI ANIME",
+      "dot": "#EC4899",
+      "exactCityId": "tokyo",
+      "exactArt": "cw_ref_anime.webp",
+      "gradeCss": "cw-grade-anime",
+      "motionDesc": "暮光流光扫掠 + 霓虹路线呼吸",
+      "desc": "新海诚逢魔时刻巡礼架构：全出血暮紫电影画幅、日系杂志悬浮竖标、霓虹渐变站点胶囊。"
+    },
+    {
+      "id": "swiss",
+      "name": "现代瑞士网格",
+      "en": "SWISS MODERNIST",
+      "dot": "#2563EB",
+      "exactCityId": "shanghai",
+      "exactArt": "cw_ref_swiss.webp",
+      "gradeCss": "cw-grade-swiss",
+      "motionDesc": "地铁雷达光点沿路线轨道实时滑行",
+      "desc": "Monocle 瑞士国际主义架构：顶部粗线数据表头、等宽坐标刻度、地铁换乘式色带路线条与冷峻图例。"
+    },
+    {
+      "id": "dunhuang",
+      "name": "敦煌矿物壁画",
+      "en": "DUNHUANG MURAL",
+      "dot": "#D9A441",
+      "exactCityId": "xian",
+      "exactArt": "cw_ref_dunhuang.webp",
+      "gradeCss": "cw-grade-dunhuang",
+      "motionDesc": "泥金微尘飘浮 + 岩彩金箔微光",
+      "desc": "大胆东方岩彩壁画架构：青金石与石绿藻井金边框、泥金书法城名、飞天飘带路线与朱红古印标注。"
+    }
+  ],
+  "swatches": [
+    {
+      "name": "天青底色",
+      "en": "Celadon Sky",
+      "hex": "#A8D5CE",
+      "role": "平涂天空 / 顶部留白"
+    },
+    {
+      "name": "宫墙朱砂",
+      "en": "Imperial Vermilion",
+      "hex": "#C93B2B",
+      "role": "古建城墙 / 视觉焦点"
+    },
+    {
+      "name": "琉璃琥珀",
+      "en": "Glazed Ochre",
+      "hex": "#D9942A",
+      "role": "传统屋脊 / 暖调高光"
+    },
+    {
+      "name": "孔雀碧绿",
+      "en": "Peacock Eaves",
+      "hex": "#2A7F62",
+      "role": "飞檐斗拱 / 水系绿植"
+    },
+    {
+      "name": "幕墙钴蓝",
+      "en": "Cobalt Glass",
+      "hex": "#2A4B8D",
+      "role": "现代地标 / 玻璃立面"
+    },
+    {
+      "name": "远山赭石",
+      "en": "Ochre Horizon",
+      "hex": "#B7A26B",
+      "role": "平涂山脊 / 空间层次"
+    },
+    {
+      "name": "玄铁墨灰",
+      "en": "Carbon Ink",
+      "hex": "#1C2D2B",
+      "role": "硬边投影 / 沥青路网"
+    },
+    {
+      "name": "宣纸象牙",
+      "en": "Archival White",
+      "hex": "#F2F4F2",
+      "role": "现代白楼 / 街道留白"
+    }
+  ]
+}
