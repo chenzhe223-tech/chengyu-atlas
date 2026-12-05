@@ -37,6 +37,8 @@ async function bootstrapChengyuData() {
   SEASONS = cwRes.seasons;
   CITYWALK_BANK = cwRes.routes;
 
+  initExactLandmarkMedia();
+
   // Bind DNA archetype reference images dynamically
   const dnaMacro = document.getElementById("dnaImgMacro");
   const dnaClose = document.getElementById("dnaImgCloseup");
@@ -85,7 +87,9 @@ async function bootstrapChengyuData() {
 
     // ==================== LANDMARK-STRICT VISUAL RESOLVER (ZERO MISMATCH!) ====================
     // Maps ONLY landmarks whose real image genuinely depicts THAT exact landmark!
-    const EXACT_LANDMARK_MEDIA = {
+    let EXACT_LANDMARK_MEDIA = {};
+    function initExactLandmarkMedia() {
+      EXACT_LANDMARK_MEDIA = {
       // Beijing
       bj1: { macro: IMAGES.beijing_axis, closeup: IMAGES.beijing_street, axis: IMAGES.beijing_axis, oblique: IMAGES.beijing_street },
       bj2: { macro: IMAGES.lm_bj_tiantan, closeup: IMAGES.lm_bj_tiantan, axis: IMAGES.lm_bj_tiantan, oblique: IMAGES.lm_bj_tiantan },
@@ -170,6 +174,7 @@ async function bootstrapChengyuData() {
       sg2: { macro: IMAGES.singapore, closeup: IMAGES.singapore, axis: IMAGES.singapore, oblique: IMAGES.singapore },
       sg3: { macro: IMAGES.singapore, closeup: IMAGES.singapore, axis: IMAGES.singapore, oblique: IMAGES.singapore }
     };
+    }
 
     function getPerspectiveVisual(city, lm, persp) {
       const exact = EXACT_LANDMARK_MEDIA[lm.id];
@@ -742,6 +747,32 @@ async function bootstrapChengyuData() {
       // Nav tabs
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Studio Region Switcher (国内11城 / 国际12城)
+      const studioCnBtn = document.getElementById("regionCnBtn");
+      const studioIntlBtn = document.getElementById("regionIntlBtn");
+      if (studioCnBtn) studioCnBtn.addEventListener("click", () => {
+        state.region = "cn";
+        const first = CITIES.find(c => (c.region || "cn") === "cn");
+        if (first) {
+          state.cityId = first.id;
+          state.landmarkId = first.landmarks[0].id;
+          state.perspectiveId = first.landmarks[0].view || "macro";
+          renderStudio();
+          if (map) map.flyTo([first.landmarks[0].lat, first.landmarks[0].lng], 13, { duration: 0.7 });
+        }
+      });
+      if (studioIntlBtn) studioIntlBtn.addEventListener("click", () => {
+        state.region = "intl";
+        const first = CITIES.find(c => c.region === "intl");
+        if (first) {
+          state.cityId = first.id;
+          state.landmarkId = first.landmarks[0].id;
+          state.perspectiveId = first.landmarks[0].view || "macro";
+          renderStudio();
+          if (map) map.flyTo([first.landmarks[0].lat, first.landmarks[0].lng], 13, { duration: 0.7 });
+        }
       });
 
       // Search landmark in Studio
