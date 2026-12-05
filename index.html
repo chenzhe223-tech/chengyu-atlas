@@ -165,6 +165,19 @@
                 </div>
               </div>
               <div id="geoMap" class="w-full h-[360px] md:h-[420px]"></div>
+              <section id="geoEnginePanel" class="px-3.5 py-3 border-t border-slate-200 text-xs space-y-2">
+                <p class="font-bold">GeoEngine P0 · 免费开放地理数据</p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="geoEngineFetch" type="button" class="px-2 py-1 border rounded font-semibold">查询 OSM</button>
+                  <button id="geoEngineCommand" type="button" class="px-2 py-1 border rounded">Overture 下载命令</button>
+                  <label class="px-2 py-1 border rounded cursor-pointer">导入 Overture<input id="geoEngineImport" type="file" accept=".geojson,.json,application/json" class="sr-only"></label>
+                  <button id="geoEngineExport" type="button" disabled class="px-2 py-1 border rounded disabled:opacity-40">导出证据</button>
+                </div>
+                <pre id="geoEngineCli" hidden class="whitespace-pre-wrap break-all text-[10px]"></pre>
+                <p id="geoEngineStatus" role="status" aria-live="polite" class="text-slate-600">待查询；不需要 API Key。</p>
+                <p id="geoEngineStats" class="text-[11px]"></p>
+                <p class="text-[10px] text-slate-500">橙：OSM 建筑 · 灰：道路 · 蓝：水系 · 紫：Overture 建筑（独立图层，尚未融合）。<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a> · Overture 数据来源及授权须按原始发布版本核验。</p>
+              </section>
               <div class="px-3.5 py-2 bg-[#FAF9F6] border-t border-[#161B1D]/8 flex items-center justify-between text-[11px] text-[#5A6568]">
                 <span id="spatialAnchorNote" class="truncate">以景山中轴为北向锚点，精准锁定紫禁城与周边水系</span>
               </div>
@@ -907,5 +920,6 @@
 
   <script src="./js/config.js"></script>
   <script src="./js/app.js"></script>
+  <script src="./js/geoengine.js"></script>
 </body>
 </html>
