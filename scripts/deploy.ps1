@@ -49,9 +49,20 @@ function Assert-DeploySignature {
     throw "HTTP $($Html.StatusCode) at $HtmlUrl (expected 200)"
   }
   $Body = [string]$Html.Content
-  foreach ($Marker in @("realty-triptych", "cwCopyItineraryBtn", "cwPosterLightboxBtn")) {
+  foreach ($Marker in @("cwCopyItineraryBtn", "cwPosterLightboxBtn")) {
     if ($Body.IndexOf($Marker, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
-      throw "Stale live build: content signature '$Marker' missing at $HtmlUrl"
+      throw "Stale live build: HTML signature '$Marker' missing at $HtmlUrl"
+    }
+  }
+  $JsUrl = "{0}js/app.js?v={1}" -f $BaseUrl, $Stamp
+  $Js = Invoke-WebRequest -Uri $JsUrl -Method Get -UseBasicParsing -TimeoutSec 30
+  if ($Js.StatusCode -ne 200) {
+    throw "HTTP $($Js.StatusCode) at $JsUrl (expected 200)"
+  }
+  $JsBody = [string]$Js.Content
+  foreach ($Marker in @("realty-triptych", "ensureCitywalkStyles")) {
+    if ($JsBody.IndexOf($Marker, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+      throw "Stale live build: JS signature '$Marker' missing at $JsUrl"
     }
   }
   $JsonUrl = "{0}data/verified_posters.json?v={1}" -f $BaseUrl, $Stamp
