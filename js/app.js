@@ -1,4 +1,4 @@
-// 城舆 · CHENGYU ATLAS — 主应用模块（加载外置 JSON 数据，零 Base64 冗余）
+// 城舆 · CHENGYU ATLAS — 主应用模块（数据驱动 verified_posters.json + 零硬编码伪验收）
 let IMAGES = {};
 let CITIES = [];
 let PERSPECTIVES = [];
@@ -7,17 +7,28 @@ let SWATCHES = [];
 let SEASONS = [];
 let CITYWALK_BANK = {};
 let CW_STYLES = [];
+let VERIFIED_POSTERS = {};
+let CLEANED_COLLAGE_SET = new Set();
+
+const QA_SIX_GATES = [
+  "1. ArcGIS 卫星图 + OSM 标注双底图路网拓扑一致",
+  "2. 桥梁位置、跨河关系与水系走向无偏移",
+  "3. 建筑本体朝向、高度比例与标志立面准确",
+  "4. 步行街 / 机动车道及人车路权符合实景",
+  "5. 38° 长焦准正交轴测 + 3:4 满幅 0% 天空",
+  "6. 60/30/10 午后暖金写实，零动漫描边与移轴虚化"
+];
 
 async function bootstrapChengyuData() {
-  const [citiesRes, cwRes, stylesRes] = await Promise.all([
+  const [citiesRes, cwRes, stylesRes, verifiedRes] = await Promise.all([
     fetch("./data/cities.json").then(r => r.json()),
     fetch("./data/citywalk.json").then(r => r.json()),
-    fetch("./data/styles.json").then(r => r.json())
+    fetch("./data/styles.json").then(r => r.json()),
+    fetch("./data/verified_posters.json").then(r => r.json()).catch(() => ({ posters: {}, cleanedCollageIds: [] }))
   ]);
 
-  // Resolve all poster asset filenames via CHENGYU_CONFIG.ASSET_BASE (Local or Cloudflare R2)
   IMAGES = {};
-  Object.entries(citiesRes.images).forEach(([k, v]) => {
+  Object.entries(citiesRes.images || {}).forEach(([k, v]) => {
     IMAGES[k] = window.resolveAsset(v);
   });
 
@@ -27,54 +38,46 @@ async function bootstrapChengyuData() {
     closeup: c.closeup ? window.resolveAsset(c.closeup) : undefined
   }));
 
-  PERSPECTIVES = stylesRes.perspectives.map(p => ({
+  PERSPECTIVES = (stylesRes.perspectives || []).map(p => ({
     ...p,
     beijingImg: window.resolveAsset(p.beijingImg)
   }));
-  STYLES = stylesRes.studioStyles;
-  SWATCHES = stylesRes.swatches;
-  CW_STYLES = stylesRes.citywalkStyles;
-  SEASONS = cwRes.seasons;
-  CITYWALK_BANK = cwRes.routes;
+  STYLES = stylesRes.studioStyles || [];
+  SWATCHES = stylesRes.swatches || [];
+  CW_STYLES = stylesRes.citywalkStyles || [];
+  SEASONS = cwRes.seasons || [];
+  CITYWALK_BANK = cwRes.routes || {};
 
-  initExactLandmarkMedia();
-
-  // Bind DNA archetype reference images dynamically
-  const dnaMacro = document.getElementById("dnaImgMacro");
-  const dnaClose = document.getElementById("dnaImgCloseup");
-  const dnaAxis = document.getElementById("dnaImgAxis");
-  if (dnaMacro) dnaMacro.src = IMAGES.beijing_macro;
-  if (dnaClose) dnaClose.src = IMAGES.beijing_closeup;
-  if (dnaAxis) dnaAxis.src = IMAGES.beijing_axis;
+  VERIFIED_POSTERS = {};
+  Object.entries(verifiedRes.posters || {}).forEach(([lmId, entry]) => {
+    if (entry && entry.file) {
+      VERIFIED_POSTERS[lmId] = {
+        ...entry,
+        src: window.resolveAsset(entry.file)
+      };
+    }
+  });
+  CLEANED_COLLAGE_SET = new Set(verifiedRes.cleanedCollageIds || []);
 }
-
-    // ==================== GROUNDED DATA: 6 CITIES × 10 VERIFIED LANDMARKS ====================
-
-
-
-
 
     // ==================== STATE ====================
     let state = {
       activeTab: "studio",
       region: "cn",
       cityId: "beijing",
-      landmarkId: "bj1",
-      perspectiveId: "macro",
-      styleId: "original",
-      azimuth: 0,
-      density: 3,
-      basemap: "light", // 'light' | 'satellite'
-      showGrid: false,
+      landmarkId: "bj2",
+      landmarkFilter: "all", // 'all' | 'verified' | 'pending'
+      basemap: "satellite",  // 'satellite' (ArcGIS) | 'osm' (OSM labeled)
       searchQuery: "",
+      qaDrawerOpen: false,
+      qaChecked: new Set(),
       collection: []
     };
 
     let map = null;
-    let tileLayerLight = null;
+    let tileLayerOsm = null;
     let tileLayerSat = null;
     let markersLayer = null;
-    let frustumLayer = null;
 
     // ==================== HELPERS ====================
     function getCity() { return CITIES.find(c => c.id === state.cityId) || CITIES[0]; }
@@ -82,115 +85,61 @@ async function bootstrapChengyuData() {
       const city = getCity();
       return city.landmarks.find(l => l.id === state.landmarkId) || city.landmarks[0];
     }
-    function getPerspective() { return PERSPECTIVES.find(p => p.id === state.perspectiveId) || PERSPECTIVES[0]; }
-    function getStyle() { return STYLES.find(s => s.id === state.styleId) || STYLES[0]; }
-
-    // ==================== LANDMARK-STRICT VISUAL RESOLVER (ZERO MISMATCH!) ====================
-    // Maps ONLY landmarks whose real image genuinely depicts THAT exact landmark!
-    let EXACT_LANDMARK_MEDIA = {};
-    function initExactLandmarkMedia() {
-      EXACT_LANDMARK_MEDIA = {
-      // Beijing
-      bj1: { macro: IMAGES.beijing_axis, closeup: IMAGES.beijing_street, axis: IMAGES.beijing_axis, oblique: IMAGES.beijing_street },
-      bj2: { macro: IMAGES.lm_bj_tiantan, closeup: IMAGES.lm_bj_tiantan, axis: IMAGES.lm_bj_tiantan, oblique: IMAGES.lm_bj_tiantan },
-      bj3: { macro: IMAGES.bj_summer_palace, closeup: IMAGES.bj_summer_palace, axis: IMAGES.bj_summer_palace, oblique: IMAGES.bj_summer_palace },
-      bj4: { macro: IMAGES.beijing_macro, closeup: IMAGES.beijing_macro, axis: IMAGES.beijing_macro, oblique: IMAGES.beijing_macro },
-      bj5: { macro: IMAGES.beijing_macro, closeup: IMAGES.beijing_macro, axis: IMAGES.beijing_macro, oblique: IMAGES.beijing_macro },
-      bj6: { macro: IMAGES.beijing_macro, closeup: IMAGES.beijing_macro, axis: IMAGES.beijing_axis, oblique: IMAGES.beijing_macro },
-      bj7: { macro: IMAGES.beijing_macro, closeup: IMAGES.beijing_macro, axis: IMAGES.beijing_axis, oblique: IMAGES.beijing_macro },
-      bj8: { macro: IMAGES.beijing_macro, closeup: IMAGES.beijing_macro, axis: IMAGES.beijing_macro, oblique: IMAGES.beijing_macro },
-      bj9: { macro: IMAGES.beijing_closeup, closeup: IMAGES.beijing_closeup, axis: IMAGES.beijing_closeup, oblique: IMAGES.beijing_street },
-      bj10:{ macro: IMAGES.beijing_axis, closeup: IMAGES.beijing_axis, axis: IMAGES.beijing_axis, oblique: IMAGES.beijing_street },
-      // Wuxi
-      wx1: { macro: IMAGES.wuxi, closeup: IMAGES.wuxi, axis: IMAGES.wuxi, oblique: IMAGES.wuxi },
-      wx2: { macro: IMAGES.lm_wx_lingshan, closeup: IMAGES.lm_wx_lingshan, axis: IMAGES.lm_wx_lingshan, oblique: IMAGES.lm_wx_lingshan },
-      wx4: { macro: IMAGES.wuxi_closeup, closeup: IMAGES.wuxi_closeup, axis: IMAGES.wuxi_closeup, oblique: IMAGES.wuxi_closeup },
-      wx5: { macro: IMAGES.wuxi, closeup: IMAGES.wuxi, axis: IMAGES.wuxi, oblique: IMAGES.wuxi },
-      // Kunming
-      km1: { macro: IMAGES.kunming, closeup: IMAGES.kunming, axis: IMAGES.kunming, oblique: IMAGES.kunming },
-      km3: { macro: IMAGES.kunming_closeup, closeup: IMAGES.kunming_closeup, axis: IMAGES.kunming_closeup, oblique: IMAGES.kunming_closeup },
-      km6: { macro: IMAGES.lm_km_shilin, closeup: IMAGES.lm_km_shilin, axis: IMAGES.lm_km_shilin, oblique: IMAGES.lm_km_shilin },
-      // Banna
-      bn1: { macro: IMAGES.banna, closeup: IMAGES.banna_closeup, axis: IMAGES.banna, oblique: IMAGES.banna_closeup },
-      bn2: { macro: IMAGES.lm_bn_manting, closeup: IMAGES.lm_bn_manting, axis: IMAGES.lm_bn_manting, oblique: IMAGES.lm_bn_manting },
-      bn3: { macro: IMAGES.lm_bn_manting, closeup: IMAGES.lm_bn_manting, axis: IMAGES.lm_bn_manting, oblique: IMAGES.lm_bn_manting },
-      // Tengchong
-      tc1: { macro: IMAGES.tengchong, closeup: IMAGES.tengchong, axis: IMAGES.tengchong, oblique: IMAGES.tengchong },
-      tc4: { macro: IMAGES.lm_tc_volcano, closeup: IMAGES.lm_tc_volcano, axis: IMAGES.lm_tc_volcano, oblique: IMAGES.lm_tc_volcano },
-      // Guangzhou
-      gz1: { macro: IMAGES.guangzhou, closeup: IMAGES.guangzhou, axis: IMAGES.guangzhou, oblique: IMAGES.guangzhou },
-      gz2: { macro: IMAGES.guangzhou, closeup: IMAGES.guangzhou, axis: IMAGES.guangzhou, oblique: IMAGES.guangzhou },
-      gz3: { macro: IMAGES.guangzhou, closeup: IMAGES.guangzhou, axis: IMAGES.guangzhou, oblique: IMAGES.guangzhou },
-      gz4: { macro: IMAGES.lm_gz_shamian, closeup: IMAGES.lm_gz_shamian, axis: IMAGES.lm_gz_shamian, oblique: IMAGES.lm_gz_shamian },
-      gz5: { macro: IMAGES.guangzhou_closeup, closeup: IMAGES.guangzhou_closeup, axis: IMAGES.guangzhou_closeup, oblique: IMAGES.guangzhou_closeup },
-      // Shanghai
-      sh1: { macro: IMAGES.shanghai, closeup: IMAGES.shanghai, axis: IMAGES.shanghai, oblique: IMAGES.shanghai },
-      sh2: { macro: IMAGES.shanghai, closeup: IMAGES.shanghai_closeup, axis: IMAGES.shanghai, oblique: IMAGES.shanghai_bridge },
-      sh3: { macro: IMAGES.shanghai, closeup: IMAGES.shanghai_closeup, axis: IMAGES.shanghai, oblique: IMAGES.shanghai_bridge },
-      sh4: { macro: IMAGES.shanghai, closeup: IMAGES.shanghai, axis: IMAGES.shanghai, oblique: IMAGES.shanghai },
-      sh5: { macro: IMAGES.lm_sh_wukang, closeup: IMAGES.lm_sh_wukang, axis: IMAGES.lm_sh_wukang, oblique: IMAGES.lm_sh_wukang },
-      // Suzhou
-      sz1: { macro: IMAGES.suzhou, closeup: IMAGES.suzhou, axis: IMAGES.suzhou, oblique: IMAGES.suzhou },
-      sz2: { macro: IMAGES.lm_sz_museum, closeup: IMAGES.lm_sz_museum, axis: IMAGES.lm_sz_museum, oblique: IMAGES.lm_sz_museum },
-      sz3: { macro: IMAGES.suzhou_closeup, closeup: IMAGES.suzhou_closeup, axis: IMAGES.suzhou_alley, oblique: IMAGES.suzhou_alley },
-      sz4: { macro: IMAGES.suzhou, closeup: IMAGES.suzhou, axis: IMAGES.suzhou, oblique: IMAGES.suzhou },
-      sz5: { macro: IMAGES.suzhou, closeup: IMAGES.suzhou, axis: IMAGES.suzhou, oblique: IMAGES.suzhou },
-      // Hangzhou
-      hz1: { macro: IMAGES.hangzhou, closeup: IMAGES.hangzhou, axis: IMAGES.hangzhou, oblique: IMAGES.hangzhou },
-      hz2: { macro: IMAGES.hangzhou, closeup: IMAGES.hangzhou, axis: IMAGES.hangzhou, oblique: IMAGES.hangzhou },
-      hz4: { macro: IMAGES.lm_hz_lingyin, closeup: IMAGES.lm_hz_lingyin, axis: IMAGES.lm_hz_lingyin, oblique: IMAGES.lm_hz_lingyin },
-      hz5: { macro: IMAGES.hangzhou_closeup, closeup: IMAGES.hangzhou_closeup, axis: IMAGES.hangzhou_closeup, oblique: IMAGES.hangzhou_closeup },
-      hz6: { macro: IMAGES.hangzhou, closeup: IMAGES.hangzhou, axis: IMAGES.hangzhou, oblique: IMAGES.hangzhou },
-      // Qingdao
-      qd1: { macro: IMAGES.qingdao, closeup: IMAGES.qingdao, axis: IMAGES.qingdao, oblique: IMAGES.qingdao },
-      qd2: { macro: IMAGES.qingdao_closeup, closeup: IMAGES.qingdao_closeup, axis: IMAGES.qingdao_closeup, oblique: IMAGES.qingdao_closeup },
-      qd3: { macro: IMAGES.lm_qd_badaguan, closeup: IMAGES.lm_qd_badaguan, axis: IMAGES.lm_qd_badaguan, oblique: IMAGES.lm_qd_badaguan },
-      qd4: { macro: IMAGES.qingdao, closeup: IMAGES.qingdao, axis: IMAGES.qingdao, oblique: IMAGES.qingdao },
-      qd5: { macro: IMAGES.qingdao, closeup: IMAGES.qingdao, axis: IMAGES.qingdao, oblique: IMAGES.qingdao },
-      // Xi'an (Strictly Bell Tower -> xa1, City Wall/Pagoda -> xa2/xa3; Terracotta Warriors xa4 gets its OWN dedicated architectural poster!)
-      xa1: { macro: IMAGES.xian, closeup: IMAGES.xian_closeup, axis: IMAGES.xian, oblique: IMAGES.xian_closeup },
-      xa2: { macro: IMAGES.xian, closeup: IMAGES.xian, axis: IMAGES.xian, oblique: IMAGES.xian },
-      xa3: { macro: IMAGES.xian, closeup: IMAGES.xian, axis: IMAGES.xian, oblique: IMAGES.xian },
-      xa4: { macro: IMAGES.lm_xa_terracotta, closeup: IMAGES.lm_xa_terracotta, axis: IMAGES.lm_xa_terracotta, oblique: IMAGES.lm_xa_terracotta },
-      // International showcase matches
-      ny1: { macro: IMAGES.newyork, closeup: IMAGES.newyork, axis: IMAGES.newyork, oblique: IMAGES.newyork },
-      ny2: { macro: IMAGES.newyork, closeup: IMAGES.newyork, axis: IMAGES.newyork, oblique: IMAGES.newyork },
-      ny3: { macro: IMAGES.newyork, closeup: IMAGES.newyork, axis: IMAGES.newyork, oblique: IMAGES.newyork },
-      ny4: { macro: IMAGES.newyork, closeup: IMAGES.newyork, axis: IMAGES.newyork, oblique: IMAGES.newyork },
-      ny8: { macro: IMAGES.ny_highline, closeup: IMAGES.ny_highline, axis: IMAGES.ny_highline, oblique: IMAGES.ny_highline },
-      par1:{ macro: IMAGES.paris, closeup: IMAGES.paris, axis: IMAGES.paris, oblique: IMAGES.paris },
-      par2:{ macro: IMAGES.paris, closeup: IMAGES.paris, axis: IMAGES.paris, oblique: IMAGES.paris },
-      par3:{ macro: IMAGES.paris, closeup: IMAGES.paris, axis: IMAGES.paris, oblique: IMAGES.paris },
-      par4:{ macro: IMAGES.paris, closeup: IMAGES.paris, axis: IMAGES.paris, oblique: IMAGES.paris },
-      tyo1:{ macro: IMAGES.tokyo, closeup: IMAGES.tokyo, axis: IMAGES.tokyo, oblique: IMAGES.tokyo },
-      tyo2:{ macro: IMAGES.tokyo, closeup: IMAGES.tokyo, axis: IMAGES.tokyo, oblique: IMAGES.tokyo },
-      tyo3:{ macro: IMAGES.tokyo, closeup: IMAGES.tokyo, axis: IMAGES.tokyo, oblique: IMAGES.tokyo },
-      tyo4:{ macro: IMAGES.tokyo, closeup: IMAGES.tokyo, axis: IMAGES.tokyo, oblique: IMAGES.tokyo },
-      ldn1:{ macro: IMAGES.london, closeup: IMAGES.london, axis: IMAGES.london, oblique: IMAGES.london },
-      ldn2:{ macro: IMAGES.london, closeup: IMAGES.london, axis: IMAGES.london, oblique: IMAGES.london },
-      ldn3:{ macro: IMAGES.london, closeup: IMAGES.london, axis: IMAGES.london, oblique: IMAGES.london },
-      ldn8:{ macro: IMAGES.london, closeup: IMAGES.london, axis: IMAGES.london, oblique: IMAGES.london },
-      sg1: { macro: IMAGES.singapore, closeup: IMAGES.singapore, axis: IMAGES.singapore, oblique: IMAGES.singapore },
-      sg2: { macro: IMAGES.singapore, closeup: IMAGES.singapore, axis: IMAGES.singapore, oblique: IMAGES.singapore },
-      sg3: { macro: IMAGES.singapore, closeup: IMAGES.singapore, axis: IMAGES.singapore, oblique: IMAGES.singapore }
-    };
+    function getVerifiedPoster(lmId) {
+      return VERIFIED_POSTERS[lmId] || null;
     }
-
-    function getPerspectiveVisual(city, lm, persp) {
-      const exact = EXACT_LANDMARK_MEDIA[lm.id];
-      if (exact && exact[persp.id]) {
-        let frameClass = "";
-        if (persp.id === "axis" && exact.axis === exact.macro) frameClass = "scale-[1.24] origin-top";
-        if (persp.id === "oblique" && exact.oblique === exact.closeup && lm.id !== "bj1" && lm.id !== "sz3" && lm.id !== "sh2") frameClass = "scale-[1.28] origin-bottom-left";
-        return { matched: true, src: exact[persp.id], frameClass };
-      }
-      // Strictly NO wrong-landmark mismatch! Return procedural landmark blueprint!
-      return { matched: false, src: null, frameClass: "" };
+    function getLandmarkStatus(lmId) {
+      const v = getVerifiedPoster(lmId);
+      if (v) return v.tier || "dedicated";
+      return CLEANED_COLLAGE_SET.has(lmId) ? "collage" : "pending";
     }
-
-    function azimuthToDir(deg) {
-      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-      return dirs[Math.round(deg / 45) % 8];
+    function getCityVerifiedStats(city) {
+      let verified = 0, hd2k = 0;
+      city.landmarks.forEach(lm => {
+        const v = getVerifiedPoster(lm.id);
+        if (v) {
+          verified++;
+          if (v.tier === "hd-2k") hd2k++;
+        }
+      });
+      return { verified, hd2k, total: city.landmarks.length };
+    }
+    function getGlobalStats() {
+      let total = 0, verified = 0, hd2k = 0, collage = 0;
+      CITIES.forEach(c => {
+        c.landmarks.forEach(lm => {
+          total++;
+          const st = getLandmarkStatus(lm.id);
+          if (getVerifiedPoster(lm.id)) {
+            verified++;
+            if (st === "hd-2k") hd2k++;
+          } else if (st === "collage") {
+            collage++;
+          }
+        });
+      });
+      return { total, verified, hd2k, collage };
+    }
+    function renderStatusBadgeHtml(lmId) {
+      const st = getLandmarkStatus(lmId);
+      if (st === "hd-2k") return '<span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 font-bold bg-[#2A7F62] text-white">★ 2K新标</span>';
+      if (st === "dedicated") return '<span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 font-semibold bg-[#2A7F62]/15 text-[#2A7F62]">✓ 独立真图</span>';
+      if (st === "legacy-unique") return '<span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 font-semibold bg-[#2A4B8D]/12 text-[#2A4B8D]">✓ 存量单点</span>';
+      if (st === "collage") return '<span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 font-semibold bg-[#D9942A]/18 text-[#9A6314]">待换拼贴</span>';
+      return '<span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 font-medium bg-[#161B1D]/8 text-[#5A6568]">待补齐</span>';
+    }
+    function buildGeoSpecPrompt(city, lm) {
+      return `[GEO_LOCK] WGS84=(${lm.lat.toFixed(5)}, ${lm.lng.toFixed(5)}) | CITY=${city.en} (${city.name}) | LANDMARK="${lm.name}"
+[CAMERA]   38-deg telephoto quasi-orthographic axonometric aerial view, single real viewpoint, zero wide-angle distortion
+[FRAMING]  3:4 vertical full-bleed composition, 0% sky, edge-to-edge real road network, bridges & roofscape, ZERO collage
+[STYLE]    Photorealistic architectural poster, ZERO anime outline, ZERO tilt-shift blur, crisp global focus
+[COLOR]    60/30/10 warm golden afternoon daylight palette, vibrant urban street vitality
+[VERIFY]   Pre-checked against ArcGIS World_Imagery + OpenStreetMap road/bridge/orientation & pedestrian/vehicle right-of-way
+[SUBJECT]  ${lm.anchor}`;
+    }
+    function buildPowerShellCommand(city, lm) {
+      const safeName = lm.name.replace(/"/g, "'");
+      return `.\\scripts\\add-poster.ps1 -City ${city.id} -Id ${lm.id} -Name "${safeName}" -Lat ${lm.lat.toFixed(5)} -Lng ${lm.lng.toFixed(5)} -File "D:\\posters\\${city.id}_${lm.id}_hd_2k.webp"`;
     }
 
     function showToast(msg) {
@@ -219,17 +168,38 @@ async function bootstrapChengyuData() {
       document.body.removeChild(ta);
     }
 
-    // ==================== MAP ENGINE (ArcGIS Keyless Tiles + Frustum Cone) ====================
+    // ==================== MAP ENGINE (ArcGIS Satellite + OSM Labeled Dual Basemap) ====================
     function initMap() {
       if (map) return;
-      const city = getCity();
-      map = L.map("geoMap", { zoomControl: true, attributionControl: false }).setView(city.center, city.zoom);
-      tileLayerLight = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 17, maxZoom: 18 });
-      tileLayerSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 17, maxZoom: 18 });
-      tileLayerLight.addTo(map);
+      const lm = getLandmark();
+      map = L.map("geoMap", { zoomControl: true, attributionControl: false }).setView([lm.lat, lm.lng], 16);
+      tileLayerSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 18, maxZoom: 19 });
+      tileLayerOsm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxNativeZoom: 18, maxZoom: 19 });
+      tileLayerSat.addTo(map);
       markersLayer = L.layerGroup().addTo(map);
-      frustumLayer = L.layerGroup().addTo(map);
       renderMapMarkers();
+    }
+
+    function setStudioBasemap(mode) {
+      state.basemap = mode;
+      const satBtn = document.getElementById("basemapSatBtn");
+      const osmBtn = document.getElementById("basemapOsmBtn");
+      if (satBtn && osmBtn) {
+        satBtn.className = mode === "satellite"
+          ? "px-2 py-0.5 rounded-md font-semibold bg-[#161B1D] text-white transition"
+          : "px-2 py-0.5 rounded-md font-semibold text-[#5A6568] hover:text-[#161B1D] transition";
+        osmBtn.className = mode === "osm"
+          ? "px-2 py-0.5 rounded-md font-semibold bg-[#161B1D] text-white transition"
+          : "px-2 py-0.5 rounded-md font-semibold text-[#5A6568] hover:text-[#161B1D] transition";
+      }
+      if (!map) return;
+      if (mode === "satellite") {
+        if (map.hasLayer(tileLayerOsm)) map.removeLayer(tileLayerOsm);
+        if (!map.hasLayer(tileLayerSat)) tileLayerSat.addTo(map);
+      } else {
+        if (map.hasLayer(tileLayerSat)) map.removeLayer(tileLayerSat);
+        if (!map.hasLayer(tileLayerOsm)) tileLayerOsm.addTo(map);
+      }
     }
 
     function renderMapMarkers() {
@@ -247,128 +217,154 @@ async function bootstrapChengyuData() {
           iconAnchor: [13, 13]
         });
         const marker = L.marker([lm.lat, lm.lng], { icon }).addTo(markersLayer);
-        marker.bindTooltip(`<strong>${lm.name}</strong><br><span style="font-family:monospace;font-size:10px">${lm.lat.toFixed(4)}°N, ${lm.lng.toFixed(4)}°E</span>`, { direction: "top", offset: [0, -10] });
+        marker.bindTooltip(`<strong>${lm.name}</strong><br><span style="font-family:monospace;font-size:10px">${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E</span>`, { direction: "top", offset: [0, -10] });
         marker.on("click", () => {
           state.landmarkId = lm.id;
-          state.perspectiveId = lm.view;
           renderStudio();
         });
       });
-
-      drawCameraFrustum();
     }
 
-    function drawCameraFrustum() {
-      if (!map || !frustumLayer) return;
-      frustumLayer.clearLayers();
-      const lm = getLandmark();
-      const persp = getPerspective();
+    // ==================== LIGHTBOX (1:1 INSPECTION + DOWNLOAD) ====================
+    let _lbZoomed = false;
+    function openLightbox(item) {
+      if (!item || !item.img) {
+        showToast("该地标尚未入库真实高清图");
+        return;
+      }
+      const modal = document.getElementById("lightboxModal");
+      const img = document.getElementById("lbImg");
+      document.getElementById("lbTitle").textContent = `${item.city || ""} · ${item.landmark || ""}`.replace(/^ · /, "");
+      document.getElementById("lbMeta").textContent = item.coords || "";
+      document.getElementById("lbTags").textContent = [item.spec, item.style, item.perspective].filter(Boolean).join(" · ");
+      img.src = item.img;
+      _lbZoomed = false;
+      img.className = "lb-img-fit rounded-lg shadow-2xl cursor-zoom-in transition-all";
+      const zBtn = document.getElementById("lbZoomToggleBtn");
+      if (zBtn) zBtn.textContent = "1:1 放大审图";
+      const dl = document.getElementById("lbDownloadBtn");
+      if (dl) {
+        dl.href = item.img;
+        dl.download = item.file || `${item.landmark || "poster"}.webp`;
+      }
+      modal.classList.remove("hidden");
+      lucide.createIcons();
+    }
 
-      // Compute geographic cone vertices around target based on Azimuth & FOV
-      const distDeg = persp.id === "macro" ? 0.022 : (persp.id === "axis" ? 0.018 : 0.009);
-      const halfAngle = (persp.fov / 2) * (Math.PI / 180);
-      const bearingRad = (state.azimuth * Math.PI) / 180;
-      const cosLat = Math.cos((lm.lat * Math.PI) / 180) || 1;
-
-      const p1 = [
-        lm.lat + distDeg * Math.cos(bearingRad - halfAngle),
-        lm.lng + (distDeg * Math.sin(bearingRad - halfAngle)) / cosLat
-      ];
-      const p2 = [
-        lm.lat + distDeg * Math.cos(bearingRad + halfAngle),
-        lm.lng + (distDeg * Math.sin(bearingRad + halfAngle)) / cosLat
-      ];
-
-      L.polygon([[lm.lat, lm.lng], p1, p2], {
-        color: "#C93B2B",
-        weight: 1.5,
-        dashArray: "4 4",
-        fillColor: "#C93B2B",
-        fillOpacity: 0.16
-      }).addTo(frustumLayer);
-
-      // Center sightline
-      const pMid = [
-        lm.lat + distDeg * 1.12 * Math.cos(bearingRad),
-        lm.lng + (distDeg * 1.12 * Math.sin(bearingRad)) / cosLat
-      ];
-      L.polyline([[lm.lat, lm.lng], pMid], {
-        color: "#161B1D",
-        weight: 1.5,
-        opacity: 0.65
-      }).addTo(frustumLayer);
+    function toggleLightboxZoom() {
+      const img = document.getElementById("lbImg");
+      const zBtn = document.getElementById("lbZoomToggleBtn");
+      if (!img) return;
+      _lbZoomed = !_lbZoomed;
+      img.className = _lbZoomed
+        ? "lb-img-zoom rounded-lg shadow-2xl transition-all"
+        : "lb-img-fit rounded-lg shadow-2xl cursor-zoom-in transition-all";
+      if (zBtn) zBtn.textContent = _lbZoomed ? "适应窗口" : "1:1 放大审图";
     }
 
     // ==================== RENDER FUNCTIONS ====================
+    function renderGlobalStats() {
+      const gs = getGlobalStats();
+      const topEl = document.getElementById("globalVerifiedStat");
+      if (topEl) topEl.textContent = `${gs.verified} / ${gs.total}`;
+      const aV = document.getElementById("atlasVerifiedNum");
+      const aH = document.getElementById("atlasHd2kNum");
+      const aC = document.getElementById("atlasCollageNum");
+      if (aV) aV.textContent = gs.verified;
+      if (aH) aH.textContent = gs.hd2k;
+      if (aC) aC.textContent = gs.collage;
+    }
+
     function renderCityTabs() {
       const cnBtn = document.getElementById("regionCnBtn");
       const intlBtn = document.getElementById("regionIntlBtn");
       if (cnBtn && intlBtn) {
-        cnBtn.className = state.region === "cn" ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#161B1D] text-white transition" : "px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#5A6568] hover:text-[#161B1D] transition";
-        intlBtn.className = state.region === "intl" ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#161B1D] text-white transition" : "px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#5A6568] hover:text-[#161B1D] transition";
+        cnBtn.className = state.region === "cn" ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#161B1D] text-white transition" : "px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#5A6568] hover:text-[#161B1D] transition";
+        intlBtn.className = state.region === "intl" ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#161B1D] text-white transition" : "px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#5A6568] hover:text-[#161B1D] transition";
       }
       const container = document.getElementById("cityTabsContainer");
       const visibleCities = CITIES.filter(c => (c.region || "cn") === state.region);
       container.innerHTML = visibleCities.map(c => {
         const active = c.id === state.cityId;
+        const st = getCityVerifiedStats(c);
         return `
-          <button data-city="${c.id}" class="city-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border ${
+          <button data-city="${c.id}" class="city-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border ${
             active
               ? "bg-[#161B1D] text-white border-[#161B1D] shadow-sm"
               : "bg-[#F6F4EF] text-[#161B1D] border-transparent hover:border-[#161B1D]/20"
           }">
             <span>${c.name}</span>
-            <span class="text-[10px] font-mono-num ${active ? 'text-[#A8D5CE]' : 'text-[#5A6568]'}">${c.code}</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded ${
+              active
+                ? "bg-white/15 text-[#A8D5CE]"
+                : (st.verified > 0 ? "bg-[#2A7F62]/12 text-[#2A7F62]" : "bg-[#161B1D]/6 text-[#5A6568]")
+            }">${st.verified}/${st.total}</span>
           </button>
         `;
       }).join("");
       container.querySelectorAll(".city-pill").forEach(btn => {
         btn.addEventListener("click", () => {
-          const cid = btn.dataset.city;
-          state.cityId = cid;
+          state.cityId = btn.dataset.city;
           const newCity = getCity();
-          state.landmarkId = newCity.landmarks[0].id;
-          state.perspectiveId = newCity.landmarks[0].view;
+          const firstVerified = newCity.landmarks.find(l => getVerifiedPoster(l.id));
+          state.landmarkId = (firstVerified || newCity.landmarks[0]).id;
           state.searchQuery = "";
-          document.getElementById("landmarkSearch").value = "";
+          const searchEl = document.getElementById("landmarkSearch");
+          if (searchEl) searchEl.value = "";
           renderStudio();
-          if (map) map.flyTo([newCity.landmarks[0].lat, newCity.landmarks[0].lng], 13, { duration: 0.8 });
+          if (map) {
+            const lm = getLandmark();
+            map.flyTo([lm.lat, lm.lng], 16, { duration: 0.7 });
+          }
         });
       });
     }
 
     function renderLandmarkList() {
       const city = getCity();
-      document.getElementById("leftCityTitle").textContent = `${city.name} · 10大核心地标`;
+      const stats = getCityVerifiedStats(city);
+      document.getElementById("leftCityTitle").textContent = `${city.name} · ${stats.total} 处地标`;
       document.getElementById("leftCitySubtitle").textContent = city.subtitle;
+      const progBadge = document.getElementById("leftCityProgressBadge");
+      if (progBadge) progBadge.textContent = `${stats.verified} / ${stats.total}`;
+
+      document.querySelectorAll(".lm-filter-btn").forEach(btn => {
+        const active = btn.dataset.lmFilter === state.landmarkFilter;
+        btn.className = active
+          ? "lm-filter-btn py-1.5 rounded-lg text-xs font-bold transition bg-white text-[#161B1D] shadow-xs"
+          : "lm-filter-btn py-1.5 rounded-lg text-xs font-semibold transition text-[#5A6568] hover:text-[#161B1D]";
+      });
 
       const q = state.searchQuery.trim().toLowerCase();
-      const filtered = city.landmarks.filter(l =>
-        !q || l.name.toLowerCase().includes(q) || l.cat.toLowerCase().includes(q) || l.anchor.toLowerCase().includes(q)
-      );
+      const filtered = city.landmarks.filter(l => {
+        const isVer = Boolean(getVerifiedPoster(l.id));
+        if (state.landmarkFilter === "verified" && !isVer) return false;
+        if (state.landmarkFilter === "pending" && isVer) return false;
+        return !q || l.name.toLowerCase().includes(q) || l.cat.toLowerCase().includes(q) || l.anchor.toLowerCase().includes(q);
+      });
 
       const listEl = document.getElementById("landmarkList");
       if (!filtered.length) {
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#5A6568]">未找到匹配地标</div>`;
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-[#5A6568]">当前筛选条件下暂无地标</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map((lm, i) => {
+      listEl.innerHTML = filtered.map(lm => {
         const origIdx = city.landmarks.findIndex(x => x.id === lm.id) + 1;
         const active = lm.id === state.landmarkId;
         return `
-          <button data-lm="${lm.id}" class="lm-item w-full text-left p-3 transition-colors flex items-start gap-2.5 ${
+          <button data-lm="${lm.id}" class="lm-item w-full text-left p-3.5 transition-colors flex items-start gap-2.5 ${
             active ? "bg-[#C93B2B]/8 border-l-[3px] border-[#C93B2B]" : "hover:bg-[#F6F4EF]/70 border-l-[3px] border-transparent"
           }">
             <span class="w-5 h-5 rounded-full shrink-0 mt-0.5 flex items-center justify-center text-[10px] font-mono-num font-bold ${
               active ? "bg-[#C93B2B] text-white" : "bg-[#161B1D]/8 text-[#161B1D]"
             }">${origIdx}</span>
             <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center justify-between gap-1.5">
                 <span class="font-semibold text-xs text-[#161B1D] truncate">${lm.name}</span>
-                <span class="text-[9.5px] px-1.5 py-0.5 rounded shrink-0 font-medium ${EXACT_LANDMARK_MEDIA[lm.id] ? 'bg-[#2A7F62]/12 text-[#2A7F62]' : 'bg-[#D9942A]/15 text-[#9A6314]'}">${EXACT_LANDMARK_MEDIA[lm.id] ? '✓ 已验收' : '待真图'}</span>
+                ${renderStatusBadgeHtml(lm.id)}
               </div>
-              <div class="text-[10px] font-mono-num text-[#2A7F62] mt-0.5">${lm.lat.toFixed(4)}°N, ${lm.lng.toFixed(4)}°E</div>
+              <div class="text-[10.5px] font-mono-num text-[#2A7F62] mt-0.5">${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E</div>
               <p class="text-[11px] text-[#5A6568] line-clamp-1 mt-0.5">${lm.anchor}</p>
             </div>
           </button>
@@ -378,197 +374,181 @@ async function bootstrapChengyuData() {
       listEl.querySelectorAll(".lm-item").forEach(btn => {
         btn.addEventListener("click", () => {
           state.landmarkId = btn.dataset.lm;
-          const lm = getLandmark();
-          state.perspectiveId = lm.view;
           renderStudio();
-          if (map) map.flyTo([lm.lat, lm.lng], 14, { duration: 0.7 });
+          if (map) {
+            const lm = getLandmark();
+            map.flyTo([lm.lat, lm.lng], 16, { duration: 0.65 });
+          }
         });
       });
     }
 
-    function renderControls() {
-      // Perspectives
-      const pBox = document.getElementById("perspectiveButtons");
-      pBox.innerHTML = PERSPECTIVES.map(p => {
-        const active = p.id === state.perspectiveId;
+    function renderQaChecklist() {
+      const box = document.getElementById("qaChecklistBox");
+      if (!box) return;
+      box.innerHTML = QA_SIX_GATES.map((label, idx) => {
+        const checked = state.qaChecked.has(idx);
         return `
-          <button data-persp="${p.id}" class="persp-btn text-left p-2.5 rounded-xl border transition-all ${
-            active
-              ? "bg-[#161B1D] text-white border-[#161B1D]"
-              : "bg-[#FAF9F6] text-[#161B1D] border-[#161B1D]/10 hover:border-[#161B1D]/30"
-          }">
-            <div class="text-xs font-bold whitespace-nowrap truncate">${p.name}</div>
-            <div class="text-[10px] mt-0.5 truncate ${active ? 'text-[#A8D5CE]' : 'text-[#5A6568]'}">俯角 ${p.pitch}° · ${p.desc}</div>
-          </button>
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-[#FAF9F6] border border-[#161B1D]/8 cursor-pointer select-none">
+            <input type="checkbox" data-qa-idx="${idx}" ${checked ? "checked" : ""} class="mt-0.5 accent-[#2A7F62]" />
+            <span class="${checked ? "text-[#161B1D] font-medium" : "text-[#5A6568]"}">${label}</span>
+          </label>
         `;
       }).join("");
-      pBox.querySelectorAll(".persp-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.perspectiveId = btn.dataset.persp;
-          renderStudio();
+      const scoreEl = document.getElementById("qaScoreBadge");
+      if (scoreEl) scoreEl.textContent = `${state.qaChecked.size} / 6`;
+      box.querySelectorAll("input[data-qa-idx]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const i = Number(inp.dataset.qaIdx);
+          if (inp.checked) state.qaChecked.add(i); else state.qaChecked.delete(i);
+          renderQaChecklist();
         });
       });
-
-      // Styles
-      const sBox = document.getElementById("styleButtons");
-      sBox.innerHTML = STYLES.map(s => {
-        const active = s.id === state.styleId;
-        return `
-          <button data-style="${s.id}" class="style-btn text-left p-2.5 rounded-xl border transition-all ${
-            active
-              ? "bg-[#161B1D] text-white border-[#161B1D]"
-              : "bg-[#FAF9F6] text-[#161B1D] border-[#161B1D]/10 hover:border-[#161B1D]/30"
-          }">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.dot}"></span>
-              <span class="text-xs font-bold truncate">${s.name}</span>
-            </div>
-            <div class="text-[10px] font-mono-num mt-0.5 truncate ${active ? 'text-white/70' : 'text-[#5A6568]'}">${s.en}</div>
-          </button>
-        `;
-      }).join("");
-      sBox.querySelectorAll(".style-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.styleId = btn.dataset.style;
-          renderStudio();
-        });
-      });
-
-      // Sliders text
-      document.getElementById("azimuthVal").textContent = `${state.azimuth}° ${azimuthToDir(state.azimuth)}`;
-      const densityLabels = { 1: "克制 · Minimal", 2: "均衡 · Balanced", 3: "极密 · High" };
-      document.getElementById("densityVal").textContent = densityLabels[state.density];
     }
 
     function renderStageAndPrompt() {
       const city = getCity();
       const lm = getLandmark();
-      const persp = getPerspective();
-      const style = getStyle();
+      const verified = getVerifiedPoster(lm.id);
+      const status = getLandmarkStatus(lm.id);
 
-      // HUD
       document.getElementById("hudCityBadge").textContent = city.code;
       document.getElementById("hudLandmarkName").textContent = lm.name;
       document.getElementById("hudLandmarkTag").textContent = lm.cat;
       document.getElementById("hudCoords").textContent = `${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E`;
-      document.getElementById("hudCameraReadout").textContent = `方位 ${state.azimuth}°${azimuthToDir(state.azimuth)} / 俯角 ${persp.pitch}°`;
-      document.getElementById("spatialAnchorNote").textContent = `空间锚点：${lm.anchor}`;
+      document.getElementById("spatialAnchorNote").textContent = lm.anchor;
 
-      // Poster preview image & style filter
-      const imgEl = document.getElementById("posterImg");
-      const isMicro = persp.id === "closeup" || persp.id === "oblique";
-      const vis = getPerspectiveVisual(city, lm, persp);
-      const qaPanel = document.getElementById("qaBlockedPanel");
-      const genBtn = document.getElementById("generatePosterBtn");
-      if (vis.matched && vis.src) {
-        imgEl.classList.remove("hidden");
-        qaPanel.classList.add("hidden");
-        if (imgEl.getAttribute("src") !== vis.src) imgEl.setAttribute("src", vis.src);
-        imgEl.className = `w-full h-full object-cover transition-all duration-500 ${style.css} ${vis.frameClass}`;
-        if (genBtn) {
-          genBtn.disabled = false;
-          genBtn.className = "w-full py-3 px-4 rounded-xl bg-[#C93B2B] hover:bg-[#B03123] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2";
-          genBtn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4"></i><span>一键生成地理锚定海报（已通过真图验收）</span>';
-          lucide.createIcons();
-        }
-      } else {
-        imgEl.classList.add("hidden");
-        qaPanel.classList.remove("hidden");
-        document.getElementById("qaKicker").textContent = `QA BLOCKED · ${city.en} · ${persp.en.toUpperCase()}`;
-        document.getElementById("qaTitle").textContent = lm.name;
-        document.getElementById("qaCat").textContent = `${lm.cat} · 待标准模型生成高清真图`;
-        document.getElementById("qaAnchor").textContent = lm.anchor;
-        document.getElementById("qaCoords").textContent = `WGS-84: ${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E`;
-        if (genBtn) {
-          genBtn.disabled = true;
-          genBtn.className = "w-full py-3 px-4 rounded-xl bg-[#5A6568]/40 text-[#161B1D]/60 font-bold text-xs cursor-not-allowed flex items-center justify-center gap-2";
-          genBtn.innerHTML = '<span>⛔ 未通过真图验收 · 禁止交付入库</span>';
+      const stageBadge = document.getElementById("stageStatusBadge");
+      if (stageBadge) {
+        if (status === "hd-2k") {
+          stageBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2A7F62] text-white shrink-0";
+          stageBadge.textContent = "★ 2K 新标已验收";
+        } else if (verified) {
+          stageBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2A7F62]/15 text-[#2A7F62] shrink-0";
+          stageBadge.textContent = status === "dedicated" ? "✓ 独立单地标真图" : "✓ 存量单点图";
+        } else if (status === "collage") {
+          stageBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#D9942A]/18 text-[#9A6314] shrink-0";
+          stageBadge.textContent = "已清理拼贴 · 待重绘";
+        } else {
+          stageBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#161B1D]/8 text-[#5A6568] shrink-0";
+          stageBadge.textContent = "待生成独立真图";
         }
       }
 
-      document.getElementById("activeStyleBadge").textContent = style.name;
-      document.getElementById("posterCaptionTitle").textContent = `${city.en} · ${lm.name}`;
-      document.getElementById("posterCaptionMeta").textContent = `${lm.lat.toFixed(4)}°N ${lm.lng.toFixed(4)}°E · ${persp.en.split(" ")[0].toUpperCase()} ${persp.pitch}°`;
+      const imgEl = document.getElementById("posterImg");
+      const hoverBar = document.getElementById("posterHoverBar");
+      const qaPanel = document.getElementById("qaBlockedPanel");
+      const lbBtn = document.getElementById("openStudioLightboxBtn");
+      const dlBtn = document.getElementById("downloadStudioPosterBtn");
+      const collectBtn = document.getElementById("collectStudioPosterBtn");
+      const specMeta = document.getElementById("posterSpecMeta");
 
-      // Overlays
-      document.getElementById("posterIsoGrid").classList.toggle("hidden", !state.showGrid && style.id !== "blueprint");
-      document.getElementById("posterRisoOverlay").classList.toggle("hidden", style.id !== "riso");
-      document.getElementById("posterCyberOverlay").classList.toggle("hidden", style.id !== "cyber");
+      if (verified && verified.src) {
+        imgEl.classList.remove("hidden");
+        if (hoverBar) hoverBar.classList.remove("hidden");
+        qaPanel.classList.add("hidden");
+        if (imgEl.getAttribute("src") !== verified.src) imgEl.setAttribute("src", verified.src);
+        imgEl.alt = `${city.name} · ${lm.name}`;
+        if (lbBtn) lbBtn.classList.remove("hidden");
+        if (dlBtn) {
+          dlBtn.classList.remove("hidden");
+          dlBtn.href = verified.src;
+          dlBtn.download = verified.file;
+        }
+        if (collectBtn) collectBtn.classList.remove("hidden");
+        const hoverSpec = document.getElementById("posterHoverSpec");
+        if (hoverSpec) hoverSpec.textContent = `${verified.spec || "独立真图"} · 原始无滤镜`;
+        if (specMeta) specMeta.textContent = `${verified.spec || "独立真图"} · ${verified.file}`;
+      } else {
+        imgEl.classList.add("hidden");
+        if (hoverBar) hoverBar.classList.add("hidden");
+        qaPanel.classList.remove("hidden");
+        if (lbBtn) lbBtn.classList.add("hidden");
+        if (dlBtn) dlBtn.classList.add("hidden");
+        if (collectBtn) collectBtn.classList.add("hidden");
+        document.getElementById("qaKicker").textContent = status === "collage" ? "已剔除共享拼贴伪验收 · 待补真图" : "待双底图核验与生图";
+        document.getElementById("qaTitle").textContent = `${city.name} · ${lm.name}`;
+        document.getElementById("qaCat").textContent = `${lm.cat} · ID: ${lm.id}`;
+        document.getElementById("qaAnchor").textContent = lm.anchor;
+        document.getElementById("qaCoords").textContent = `${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E`;
+        if (specMeta) specMeta.textContent = "遵循 38° 长焦 · 0% 天空 · 单地标零拼贴标准";
+      }
 
-      // Compiled Geo-Grounded Prompt
-      const densityPrompt = state.density === 3
-        ? "high-density miniature pedestrians, tiny local buses, red lanterns, boats and lively street micro-stories"
-        : state.density === 2
-          ? "balanced urban street life with miniature vehicles and pedestrians"
-          : "serene architectural focus with minimal figures";
+      // Dual basemap external verification links
+      const arcLink = document.getElementById("arcgisVerifyLink");
+      if (arcLink) arcLink.href = `https://www.arcgis.com/apps/mapviewer/index.html?center=${lm.lng.toFixed(6)},${lm.lat.toFixed(6)}&level=17`;
+      const osmLink = document.getElementById("osmVerifyLink");
+      if (osmLink) osmLink.href = `https://www.openstreetmap.org/?mlat=${lm.lat.toFixed(6)}&mlon=${lm.lng.toFixed(6)}#map=17/${lm.lat.toFixed(6)}/${lm.lng.toFixed(6)}`;
+      const studioVerify = document.getElementById("studioVerifyMapLink");
+      if (studioVerify) {
+        studioVerify.href = getVerifyMapUrl(city, lm);
+        studioVerify.textContent = city.region === "cn" ? "腾讯实景 ↗" : "Google ↗";
+      }
 
-      const compiled = `[GEO_LOCK] WGS84=(${lm.lat.toFixed(5)}, ${lm.lng.toFixed(5)}) | CITY=${city.en} | LANDMARK="${lm.name}"
-[CAMERA]   MODE=${persp.en} | AZIMUTH=${state.azimuth}°${azimuthToDir(state.azimuth)} | PITCH=${persp.pitch}° | FOV=${persp.fov}°
-[CONTROL]  OSM_3D_DEPTH=0.85 | CANNY_BUILDING=0.70 | SEMANTIC_WATER_HERITAGE=0.60
-[STYLE]    ${style.token}
-[FRAMING]  ${isMicro ? "FULL-BLEED ZERO-SKY 45° isometric street-level micro close-up (NO SKY visible, edge-to-edge roof tiles, crosswalks, vehicles & pedestrians)" : "Elevated architectural panorama with 15% flat celadon sky & horizon"}
-[SUBJECT]  ${lm.anchor}; ${densityPrompt}; clean 3:4 poster composition, zero geographic drift.`;
-      document.getElementById("compiledPromptBox").textContent = compiled;
+      // New-Spec Prompt & Zero-Token PowerShell Command
+      document.getElementById("compiledPromptBox").textContent = buildGeoSpecPrompt(city, lm);
+      const psEl = document.getElementById("psCmdBox");
+      if (psEl) psEl.textContent = buildPowerShellCommand(city, lm);
+
+      renderQaChecklist();
     }
 
     function renderStudio() {
+      renderGlobalStats();
       renderCityTabs();
       renderLandmarkList();
-      renderControls();
       renderStageAndPrompt();
       renderMapMarkers();
     }
 
-    // ==================== RENDER DNA & ATLAS VIEWS ====================
-    function renderDNAView() {
-      const swGrid = document.getElementById("swatchGrid");
-      swGrid.innerHTML = SWATCHES.map(sw => `
-        <button data-hex="${sw.hex}" class="swatch-btn group text-left rounded-xl border border-[#161B1D]/10 overflow-hidden bg-[#FAF9F6] hover:shadow-md transition">
-          <div class="h-16 w-full" style="background:${sw.hex}"></div>
-          <div class="p-2.5">
-            <div class="text-xs font-bold text-[#161B1D]">${sw.name}</div>
-            <div class="text-[10px] font-mono-num text-[#2A7F62] group-hover:text-[#C93B2B]">${sw.hex}</div>
-            <div class="text-[10px] text-[#5A6568] mt-0.5 truncate">${sw.role}</div>
-          </div>
-        </button>
-      `).join("");
-      swGrid.querySelectorAll(".swatch-btn").forEach(btn => {
-        btn.addEventListener("click", () => copyText(btn.dataset.hex, `已复制色号 ${btn.dataset.hex}`));
-      });
-
-      const proofEl = document.getElementById("cityProofGallery");
-      proofEl.innerHTML = CITIES.filter(c => c.poster).map(c => `
-        <div data-jump-city="${c.id}" class="proof-card cursor-pointer rounded-xl border border-[#161B1D]/10 overflow-hidden bg-[#FAF9F6] hover:shadow-md transition group">
-          <div class="aspect-[3/4] overflow-hidden bg-[#A8D5CE]">
-            <img src="${c.poster}" alt="${c.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-          </div>
-          <div class="p-2.5">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-xs">${c.name}</span>
-              <span class="text-[10px] font-mono-num text-[#2A7F62]">10景</span>
-            </div>
-            <div class="text-[10px] text-[#5A6568] truncate">${c.en}</div>
-          </div>
-        </div>
-      `).join("");
-      proofEl.querySelectorAll(".proof-card").forEach(card => {
-        card.addEventListener("click", () => {
-          state.cityId = card.dataset.jumpCity;
-          state.landmarkId = getCity().landmarks[0].id;
-          switchTab("studio");
-          renderStudio();
-          if (map) map.flyTo([getLandmark().lat, getLandmark().lng], 13, { duration: 0.7 });
-        });
-      });
-    }
-
+    // ==================== RENDER 23-CITY PROGRESS & ATLAS VIEW ====================
     function renderAtlasView() {
+      renderGlobalStats();
+      const grid = document.getElementById("atlasProgressGrid");
+      if (grid) {
+        grid.innerHTML = CITIES.map(c => {
+          const st = getCityVerifiedStats(c);
+          const pct = st.total ? Math.round((st.verified / st.total) * 100) : 0;
+          return `
+            <button data-jump-city="${c.id}" class="atlas-city-card text-left bg-white rounded-xl border border-[#161B1D]/10 hover:border-[#C93B2B] p-3 space-y-2 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-xs text-[#161B1D] truncate">${c.name} <span class="font-mono-num text-[10px] text-[#5A6568]">${c.code}</span></span>
+                <span class="font-mono-num text-[11px] font-bold ${st.verified > 0 ? 'text-[#2A7F62]' : 'text-[#5A6568]'}">${st.verified}/${st.total}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[#F6F4EF] overflow-hidden">
+                <div class="h-full ${st.hd2k > 0 ? 'bg-[#C93B2B]' : 'bg-[#2A7F62]'}" style="width:${pct}%"></div>
+              </div>
+            </button>
+          `;
+        }).join("");
+        grid.querySelectorAll(".atlas-city-card").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const c = CITIES.find(x => x.id === btn.dataset.jumpCity);
+            if (!c) return;
+            state.region = c.region || "cn";
+            state.cityId = c.id;
+            const firstVer = c.landmarks.find(l => getVerifiedPoster(l.id));
+            state.landmarkId = (firstVer || c.landmarks[0]).id;
+            switchTab("studio");
+            renderStudio();
+            setTimeout(() => {
+              if (map) {
+                map.invalidateSize();
+                const lm = getLandmark();
+                map.flyTo([lm.lat, lm.lng], 16, { duration: 0.65 });
+              }
+            }, 100);
+          });
+        });
+      }
+
       const sel = document.getElementById("atlasCityFilter");
-      if (sel.options.length === 1) {
+      if (sel && sel.options.length === 1) {
         CITIES.forEach(c => {
+          const st = getCityVerifiedStats(c);
           const opt = document.createElement("option");
           opt.value = c.id;
-          opt.textContent = `${c.name} (10景)`;
+          opt.textContent = `${c.name} (${st.verified}/${st.total})`;
           sel.appendChild(opt);
         });
       }
@@ -577,23 +557,28 @@ async function bootstrapChengyuData() {
 
     function updateAtlasTable() {
       const filterCity = document.getElementById("atlasCityFilter").value;
+      const filterStatus = document.getElementById("atlasStatusFilter") ? document.getElementById("atlasStatusFilter").value : "all";
       const q = document.getElementById("atlasSearchInput").value.trim().toLowerCase();
       const rows = [];
       CITIES.forEach(c => {
         if (filterCity !== "all" && c.id !== filterCity) return;
         c.landmarks.forEach(lm => {
+          const st = getLandmarkStatus(lm.id);
+          const isVer = Boolean(getVerifiedPoster(lm.id));
+          if (filterStatus === "verified" && !isVer) return;
+          if (filterStatus === "hd-2k" && st !== "hd-2k") return;
+          if (filterStatus === "collage" && st !== "collage") return;
+          if (filterStatus === "pending" && st !== "pending") return;
           if (q && !(lm.name.toLowerCase().includes(q) || c.name.includes(q) || lm.cat.includes(q) || lm.anchor.includes(q))) return;
-          const pName = (PERSPECTIVES.find(p => p.id === lm.view) || PERSPECTIVES[0]).name;
           rows.push(`
             <tr class="hover:bg-[#FAF9F6] transition">
               <td class="py-3 px-4 font-bold text-[#161B1D] whitespace-nowrap">${c.name}</td>
-              <td class="py-3 px-4 font-semibold text-[#161B1D] whitespace-nowrap">${lm.name}</td>
-              <td class="py-3 px-4 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-[#161B1D]/6 text-[#5A6568] text-[10px]">${lm.cat}</span></td>
+              <td class="py-3 px-4 font-semibold text-[#161B1D] whitespace-nowrap">${lm.name} <span class="text-[10px] font-normal text-[#5A6568]">· ${lm.cat}</span></td>
+              <td class="py-3 px-4 whitespace-nowrap">${renderStatusBadgeHtml(lm.id)}</td>
               <td class="py-3 px-4 font-mono-num text-[#2A7F62] whitespace-nowrap">${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E</td>
-              <td class="py-3 px-4 whitespace-nowrap">${pName}</td>
               <td class="py-3 px-4 text-[#5A6568] max-w-xs truncate">${lm.anchor}</td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button data-cid="${c.id}" data-lid="${lm.id}" class="atlas-open-btn px-2.5 py-1 rounded-lg bg-[#161B1D] hover:bg-[#C93B2B] text-white text-[11px] font-medium transition">载入工作台</button>
+                <button data-cid="${c.id}" data-lid="${lm.id}" class="atlas-open-btn px-2.5 py-1 rounded-lg bg-[#161B1D] hover:bg-[#C93B2B] text-white text-[11px] font-medium transition">在画廊打开</button>
               </td>
             </tr>
           `);
@@ -601,100 +586,48 @@ async function bootstrapChengyuData() {
       });
 
       const tbody = document.getElementById("atlasTableBody");
-      tbody.innerHTML = rows.length ? rows.join("") : `<tr><td colspan="7" class="py-8 text-center text-[#5A6568]">无匹配地标记录</td></tr>`;
+      tbody.innerHTML = rows.length ? rows.join("") : `<tr><td colspan="6" class="py-8 text-center text-[#5A6568]">无匹配地标记录</td></tr>`;
       tbody.querySelectorAll(".atlas-open-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+          const targetCity = CITIES.find(x => x.id === btn.dataset.cid);
+          if (targetCity) state.region = targetCity.region || "cn";
           state.cityId = btn.dataset.cid;
           state.landmarkId = btn.dataset.lid;
-          state.perspectiveId = getLandmark().view;
           switchTab("studio");
           renderStudio();
           setTimeout(() => {
             if (map) {
               map.invalidateSize();
-              map.flyTo([getLandmark().lat, getLandmark().lng], 14, { duration: 0.7 });
+              const lm = getLandmark();
+              map.flyTo([lm.lat, lm.lng], 16, { duration: 0.65 });
             }
           }, 120);
         });
       });
     }
 
-    // ==================== GENERATION SIMULATION & COLLECTION ====================
-    function runPosterGeneration() {
-      const chkVis = getPerspectiveVisual(getCity(), getLandmark(), getPerspective());
-      if (!chkVis.matched || !chkVis.src) {
-        showToast("⛔ 验收门禁拦截：该地标尚无真实标准位图，禁止交付！");
-        return;
-      }
-      const overlay = document.getElementById("renderOverlay");
-      const stepText = document.getElementById("renderStepText");
-      const bar = document.getElementById("renderProgressBar");
-      const btn = document.getElementById("generatePosterBtn");
-      btn.disabled = true;
-      overlay.classList.remove("hidden");
-
-      const steps = [
-        { pct: 24, text: "[1/4] 拉取 WGS-84 周边 OSM/DEM 建筑矢量..." },
-        { pct: 54, text: "[2/4] 渲染 3D 等轴测白模 Depth + Canny 控制图..." },
-        { pct: 82, text: `[3/4] 注入「${getStyle().name}」风格 LoRA 与矿物色板...` },
-        { pct: 100, text: "[4/4] 4K 微缩细节超分与地理印章封装完成" }
-      ];
-
-      let idx = 0;
-      function next() {
-        if (idx >= steps.length) {
-          setTimeout(() => {
-            overlay.classList.add("hidden");
-            btn.disabled = false;
-            const city = getCity();
-            const lm = getLandmark();
-            const persp = getPerspective();
-            const style = getStyle();
-            state.collection.unshift({
-              id: Date.now(),
-              city: city.name,
-              landmark: lm.name,
-              coords: `${lm.lat.toFixed(4)}°N, ${lm.lng.toFixed(4)}°E`,
-              perspective: persp.name,
-              style: style.name,
-              styleCss: `${style.css} ${getPerspectiveVisual(city, lm, persp).frameClass}`,
-              img: getPerspectiveVisual(city, lm, persp).src || ""
-            });
-            document.getElementById("collectionCount").textContent = state.collection.length;
-            showToast(`已生成「${city.name}·${lm.name}」(${style.name}) 并存入作品集`);
-          }, 260);
-          return;
-        }
-        stepText.textContent = steps[idx].text;
-        bar.style.width = steps[idx].pct + "%";
-        idx++;
-        setTimeout(next, 420);
-      }
-      next();
-    }
-
     function renderCollectionModal() {
       const grid = document.getElementById("collectionGrid");
       if (!state.collection.length) {
-        grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-[#5A6568]">暂无生成记录，点击工作台「一键生成地理锚定海报」即可收藏作品</div>`;
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-[#5A6568]">暂无收藏记录，可在画廊工作台或四季 Citywalk 中点击「加入作品集」</div>`;
         return;
       }
       grid.innerHTML = state.collection.map(item => `
         <div class="rounded-xl border border-[#161B1D]/10 overflow-hidden bg-[#FAF9F6] flex gap-3 p-2.5 hover:border-[#C93B2B]/40 transition">
-          <button data-lb-id="${item.id}" class="coll-preview-btn w-20 aspect-[3/4] rounded-lg overflow-hidden shrink-0 bg-[#A8D5CE] cursor-pointer">
-            <img src="${item.img}" class="w-full h-full object-cover ${item.styleCss}" alt="${item.landmark}" />
+          <button data-lb-id="${item.id}" class="coll-preview-btn w-20 aspect-[3/4] rounded-lg overflow-hidden shrink-0 bg-[#161B1D] cursor-pointer">
+            <img src="${item.img}" class="w-full h-full object-cover ${item.styleCss || ''}" alt="${item.landmark}" />
           </button>
           <div class="min-w-0 flex-1 flex flex-col justify-between py-0.5">
             <div>
               <div class="text-xs font-bold text-[#161B1D] truncate">${item.city} · ${item.landmark}</div>
               <div class="text-[10px] font-mono-num text-[#2A7F62] mt-0.5">${item.coords}</div>
               <div class="flex flex-wrap gap-1 mt-1.5">
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#161B1D]/8 text-[#161B1D]">${item.perspective}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#C93B2B]/10 text-[#C93B2B]">${item.style}</span>
+                ${item.perspective ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#161B1D]/8 text-[#161B1D]">${item.perspective}</span>` : ""}
+                ${item.style ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#C93B2B]/10 text-[#C93B2B]">${item.style}</span>` : ""}
               </div>
             </div>
             <div class="flex items-center justify-between pt-1">
-              <button data-lb-id="${item.id}" class="coll-preview-btn text-[10px] font-semibold text-[#2A4B8D] hover:underline">大图预览 / 下载</button>
+              <button data-lb-id="${item.id}" class="coll-preview-btn text-[10px] font-semibold text-[#2A4B8D] hover:underline">1:1 审图 / 下载</button>
               <button data-del-id="${item.id}" class="coll-del-btn text-[10px] text-[#5A6568] hover:text-[#C93B2B]">移除</button>
             </div>
           </div>
@@ -719,8 +652,9 @@ async function bootstrapChengyuData() {
     // ==================== TAB ROUTING & EVENTS ====================
     function switchTab(tabId) {
       state.activeTab = tabId;
-      ["studio", "citywalk", "dna", "atlas", "arch"].forEach(id => {
-        document.getElementById(`view-${id}`).classList.toggle("hidden", id !== tabId);
+      ["studio", "citywalk", "atlas", "spec"].forEach(id => {
+        const el = document.getElementById(`view-${id}`);
+        if (el) el.classList.toggle("hidden", id !== tabId);
       });
       document.querySelectorAll(".tab-btn").forEach(btn => {
         const active = btn.dataset.tab === tabId;
@@ -730,6 +664,9 @@ async function bootstrapChengyuData() {
       });
       if (tabId === "studio" && map) {
         setTimeout(() => map.invalidateSize(), 100);
+      }
+      if (tabId === "atlas") {
+        renderAtlasView();
       }
       if (tabId === "citywalk") {
         setTimeout(() => {
@@ -757,10 +694,10 @@ async function bootstrapChengyuData() {
         const first = CITIES.find(c => (c.region || "cn") === "cn");
         if (first) {
           state.cityId = first.id;
-          state.landmarkId = first.landmarks[0].id;
-          state.perspectiveId = first.landmarks[0].view || "macro";
+          const v = first.landmarks.find(l => getVerifiedPoster(l.id));
+          state.landmarkId = (v || first.landmarks[0]).id;
           renderStudio();
-          if (map) map.flyTo([first.landmarks[0].lat, first.landmarks[0].lng], 13, { duration: 0.7 });
+          if (map) { const lm = getLandmark(); map.flyTo([lm.lat, lm.lng], 16, { duration: 0.65 }); }
         }
       });
       if (studioIntlBtn) studioIntlBtn.addEventListener("click", () => {
@@ -768,11 +705,19 @@ async function bootstrapChengyuData() {
         const first = CITIES.find(c => c.region === "intl");
         if (first) {
           state.cityId = first.id;
-          state.landmarkId = first.landmarks[0].id;
-          state.perspectiveId = first.landmarks[0].view || "macro";
+          const v = first.landmarks.find(l => getVerifiedPoster(l.id));
+          state.landmarkId = (v || first.landmarks[0]).id;
           renderStudio();
-          if (map) map.flyTo([first.landmarks[0].lat, first.landmarks[0].lng], 13, { duration: 0.7 });
+          if (map) { const lm = getLandmark(); map.flyTo([lm.lat, lm.lng], 16, { duration: 0.65 }); }
         }
+      });
+
+      // Landmark filter pills
+      document.querySelectorAll(".lm-filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.landmarkFilter = btn.dataset.lmFilter;
+          renderLandmarkList();
+        });
       });
 
       // Search landmark in Studio
@@ -781,51 +726,89 @@ async function bootstrapChengyuData() {
         renderLandmarkList();
       });
 
-      // Sliders
-      document.getElementById("azimuthSlider").addEventListener("input", e => {
-        state.azimuth = Number(e.target.value);
-        renderControls();
-        renderStageAndPrompt();
-        drawCameraFrustum();
-      });
-      document.getElementById("densitySlider").addEventListener("input", e => {
-        state.density = Number(e.target.value);
-        renderControls();
-        renderStageAndPrompt();
+      // Dual Basemap switcher (ArcGIS Satellite vs OSM Labeled)
+      document.getElementById("basemapSatBtn").addEventListener("click", () => setStudioBasemap("satellite"));
+      document.getElementById("basemapOsmBtn").addEventListener("click", () => setStudioBasemap("osm"));
+
+      // Collapsible QA / Prompt / PS Drawer
+      document.getElementById("toggleQaDrawerBtn").addEventListener("click", () => {
+        state.qaDrawerOpen = !state.qaDrawerOpen;
+        document.getElementById("qaDrawerBody").classList.toggle("hidden", !state.qaDrawerOpen);
+        document.getElementById("qaDrawerArrow").textContent = state.qaDrawerOpen ? "收起 ▴" : "展开 ▾";
       });
 
-      // Basemap & Grid toggles
-      document.getElementById("toggleBasemapBtn").addEventListener("click", () => {
-        if (!map) return;
-        if (state.basemap === "light") {
-          map.removeLayer(tileLayerLight);
-          tileLayerSat.addTo(map);
-          state.basemap = "satellite";
-          document.getElementById("basemapLabel").textContent = "GIS灰图";
-        } else {
-          map.removeLayer(tileLayerSat);
-          tileLayerLight.addTo(map);
-          state.basemap = "light";
-          document.getElementById("basemapLabel").textContent = "卫星影像";
+      // Copy helpers
+      document.getElementById("copyCoordBtn").addEventListener("click", () => {
+        const lm = getLandmark();
+        copyText(`${lm.lat.toFixed(5)}, ${lm.lng.toFixed(5)}`, "已复制 WGS-84 精确坐标");
+      });
+      document.getElementById("copyPromptBtn").addEventListener("click", () => {
+        copyText(document.getElementById("compiledPromptBox").textContent, "已复制 geo-landmark-maquette 新标准 Prompt");
+      });
+      document.getElementById("copyPsCmdBtn").addEventListener("click", () => {
+        copyText(document.getElementById("psCmdBox").textContent, "已复制 PowerShell 零 Token 入库命令");
+      });
+      document.getElementById("pendingCopyPromptBtn").addEventListener("click", () => {
+        copyText(document.getElementById("compiledPromptBox").textContent, "已复制新标准生图 Prompt");
+      });
+      document.getElementById("pendingCopyPsBtn").addEventListener("click", () => {
+        copyText(document.getElementById("psCmdBox").textContent, "已复制 PowerShell 零 Token 入库命令");
+      });
+
+      // Studio Poster Lightbox & Collection
+      const openCurrentStudioLightbox = () => {
+        const city = getCity(), lm = getLandmark(), v = getVerifiedPoster(lm.id);
+        if (!v) return;
+        openLightbox({
+          city: city.name,
+          landmark: lm.name,
+          coords: `${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E`,
+          spec: v.spec,
+          file: v.file,
+          img: v.src
+        });
+      };
+      document.getElementById("posterImg").addEventListener("click", openCurrentStudioLightbox);
+      document.getElementById("openStudioLightboxBtn").addEventListener("click", openCurrentStudioLightbox);
+
+      document.getElementById("collectStudioPosterBtn").addEventListener("click", () => {
+        const city = getCity(), lm = getLandmark(), v = getVerifiedPoster(lm.id);
+        if (!v) { showToast("该地标尚未入库真图"); return; }
+        state.collection.unshift({
+          id: Date.now(),
+          city: city.name,
+          landmark: lm.name,
+          coords: `${lm.lat.toFixed(5)}°N, ${lm.lng.toFixed(5)}°E`,
+          spec: v.spec,
+          style: "原始高清真图",
+          file: v.file,
+          img: v.src
+        });
+        document.getElementById("collectionCount").textContent = state.collection.length;
+        showToast(`已收藏「${city.name}·${lm.name}」至作品集`);
+      });
+
+      // Lightbox controls
+      document.getElementById("closeLightboxBtn").addEventListener("click", () => {
+        document.getElementById("lightboxModal").classList.add("hidden");
+      });
+      document.getElementById("lbZoomToggleBtn").addEventListener("click", toggleLightboxZoom);
+      document.getElementById("lbImg").addEventListener("click", toggleLightboxZoom);
+      document.getElementById("lightboxModal").addEventListener("click", e => {
+        if (e.target.id === "lightboxModal") document.getElementById("lightboxModal").classList.add("hidden");
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+          document.getElementById("lightboxModal").classList.add("hidden");
+          document.getElementById("collectionModal").classList.add("hidden");
+          document.getElementById("tencentModal").classList.add("hidden");
         }
       });
 
-      document.getElementById("toggleGridBtn").addEventListener("click", () => {
-        state.showGrid = !state.showGrid;
-        renderStageAndPrompt();
-        showToast(state.showGrid ? "已开启 GIS 轴测白模网格叠层" : "已关闭网格叠层");
-      });
-
-      // Copy prompt
-      document.getElementById("copyPromptBtn").addEventListener("click", () => {
-        copyText(document.getElementById("compiledPromptBox").textContent, "已复制地理锚定 Prompt 指令");
-      });
-
-      // Generate Poster
-      document.getElementById("generatePosterBtn").addEventListener("click", runPosterGeneration);
-
       // Atlas filters
       document.getElementById("atlasCityFilter").addEventListener("change", updateAtlasTable);
+      const stFilter = document.getElementById("atlasStatusFilter");
+      if (stFilter) stFilter.addEventListener("change", updateAtlasTable);
       document.getElementById("atlasSearchInput").addEventListener("input", updateAtlasTable);
 
       // Collection Modal
@@ -840,13 +823,12 @@ async function bootstrapChengyuData() {
         if (e.target.id === "collectionModal") document.getElementById("collectionModal").classList.add("hidden");
       });
 
-      // Initial render
+      // Initial render (default to Studio Gallery)
       renderStudio();
-      renderDNAView();
       renderAtlasView();
       initMap();
       bindPaperCutInteractions();
-      switchTab("citywalk");
+      switchTab("studio");
     });
 
     // ==================== 11 CITIES × 4 SEASONS × 3 CITYWALK ROUTES (132 ROUTES) ====================
@@ -1272,18 +1254,41 @@ async function bootstrapChengyuData() {
         cwVerify.textContent = city.region === "cn" ? "腾讯地图查验 ↗" : "Google地图查验 ↗";
       }
 
-      document.getElementById("cwStopsList").innerHTML = stopsObjs.map((lm, idx) => `
-        <div class="flex items-start gap-2.5 p-2 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/6">
+      document.getElementById("cwStopsList").innerHTML = stopsObjs.map((lm, idx) => {
+        const hasVer = Boolean(getVerifiedPoster(lm.id));
+        return `
+        <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/6">
           <span class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold text-white mt-0.5" style="background:${idx===0?'#C93B2B':(idx===1?'#D9942A':'#2A7F62')}">${idx + 1}</span>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-1.5">
               <div class="text-xs font-bold text-[#161B1D] truncate">${lm.name} <span class="text-[10px] font-normal text-[#5A6568]">· ${lm.cat}</span></div>
-              <a href="${getVerifyMapUrl(city, lm)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-[#2A4B8D] hover:underline whitespace-nowrap shrink-0">查验 ↗</a>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-cw-jump-lm="${lm.id}" class="cw-jump-lm-btn text-[10px] px-1.5 py-0.5 rounded font-semibold transition ${hasVer ? 'bg-[#2A7F62]/12 text-[#2A7F62] hover:bg-[#2A7F62] hover:text-white' : 'bg-[#161B1D]/8 text-[#5A6568] hover:bg-[#161B1D] hover:text-white'}">${hasVer ? '✓ 真图' : '去补图'}</button>
+                <a href="${getVerifyMapUrl(city, lm)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-[#2A4B8D] hover:underline whitespace-nowrap">查验 ↗</a>
+              </div>
             </div>
             <div class="text-[10px] font-mono-num text-[#2A7F62]">${fmtCoord(lm.lat, lm.lng, 4, city.region)}</div>
             <div class="text-[10.5px] text-[#5A6568] mt-0.5 line-clamp-1">${lm.anchor}</div>
           </div>
-        </div>`).join("");
+        </div>`;
+      }).join("");
+
+      document.querySelectorAll(".cw-jump-lm-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.region = city.region || "cn";
+          state.cityId = city.id;
+          state.landmarkId = btn.dataset.cwJumpLm;
+          switchTab("studio");
+          renderStudio();
+          setTimeout(() => {
+            if (map) {
+              map.invalidateSize();
+              const lm = getLandmark();
+              map.flyTo([lm.lat, lm.lng], 16, { duration: 0.65 });
+            }
+          }, 120);
+        });
+      });
 
       document.getElementById("cwFoodList").innerHTML = route.foods.map((food, idx) => `
         <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/6">
@@ -1387,20 +1392,19 @@ const map = new TMap.Map('geoMap', { center: new TMap.LatLng(39.91556, 116.39083
         copyText(p, `已复制「${style.name}」完整生图指令`);
       });
 
-      // Tencent Map & Geo-Audit Modals
+      // Tencent Map Modal (null-safe)
       const tModal = document.getElementById("tencentModal");
-      const aModal = document.getElementById("auditModal");
-      document.getElementById("openTencentBtn").addEventListener("click", () => {
-        document.getElementById("tencentKeyInput").value = tencentMapKey;
-        updateTencentSnippet();
-        tModal.classList.remove("hidden");
-      });
-      document.getElementById("closeTencentBtn").addEventListener("click", () => tModal.classList.add("hidden"));
-      tModal.addEventListener("click", e => { if (e.target === tModal) tModal.classList.add("hidden"); });
-
-      document.getElementById("openAuditBtn").addEventListener("click", () => aModal.classList.remove("hidden"));
-      document.getElementById("closeAuditBtn").addEventListener("click", () => aModal.classList.add("hidden"));
-      aModal.addEventListener("click", e => { if (e.target === aModal) aModal.classList.add("hidden"); });
+      const openTBtn = document.getElementById("openTencentBtn");
+      const closeTBtn = document.getElementById("closeTencentBtn");
+      if (tModal && openTBtn) {
+        openTBtn.addEventListener("click", () => {
+          document.getElementById("tencentKeyInput").value = tencentMapKey;
+          updateTencentSnippet();
+          tModal.classList.remove("hidden");
+        });
+        if (closeTBtn) closeTBtn.addEventListener("click", () => tModal.classList.add("hidden"));
+        tModal.addEventListener("click", e => { if (e.target === tModal) tModal.classList.add("hidden"); });
+      }
 
       document.getElementById("saveTencentKeyBtn").addEventListener("click", () => {
         tencentMapKey = document.getElementById("tencentKeyInput").value.trim();

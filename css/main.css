@@ -24,13 +24,12 @@
     ::-webkit-scrollbar-thumb { background: rgba(22, 27, 29, 0.18); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(22, 27, 29, 0.35); }
 
-    /* Style Variant Live Preview Filters */
+    /* Style Variant Live Preview Filters (Legacy Citywalk only; Studio shows 100% raw verified images) */
     .style-original { filter: none; }
-    .style-shanshui { filter: hue-rotate(-14deg) saturate(1.18) contrast(1.06) brightness(0.98); }
-    .style-cyber { filter: hue-rotate(185deg) saturate(1.65) contrast(1.22) brightness(0.76); }
-    .style-riso { filter: sepia(0.28) contrast(1.18) saturate(1.25) brightness(1.02); }
-    .style-papercut { filter: contrast(1.08) saturate(0.92) brightness(1.06) drop-shadow(0 8px 14px rgba(0,0,0,0.18)); }
-    .style-blueprint { filter: grayscale(1) sepia(1) hue-rotate(175deg) saturate(3.2) contrast(1.3) brightness(0.88); }
+
+    /* Lightbox 1:1 Inspection */
+    .lb-img-fit { max-height: 76vh; width: auto; max-width: 100%; object-fit: contain; }
+    .lb-img-zoom { width: 920px; max-width: none; height: auto; cursor: zoom-out; }
 
     /* Architectural Iso Grid Overlay */
     .iso-grid-overlay {

@@ -1,0 +1,192 @@
+{
+    "schemaVersion":  "2.1",
+    "standard":  "geo-landmark-maquette",
+    "notes":  "仅登记一地标一独立真图的已验收条目；已清理原 js/app.js 中 46 项多地标共享的城市拼贴伪验收。",
+    "cleanedCollageIds":  [
+                              "bj4",
+                              "bj5",
+                              "bj6",
+                              "bj7",
+                              "bj8",
+                              "bj10",
+                              "wx1",
+                              "wx5",
+                              "bn3",
+                              "gz1",
+                              "gz2",
+                              "gz3",
+                              "sh1",
+                              "sh2",
+                              "sh3",
+                              "sh4",
+                              "sz1",
+                              "sz4",
+                              "sz5",
+                              "hz1",
+                              "hz2",
+                              "hz6",
+                              "qd1",
+                              "qd4",
+                              "qd5",
+                              "xa2",
+                              "xa3",
+                              "ny1",
+                              "ny2",
+                              "ny3",
+                              "ny4",
+                              "par1",
+                              "par2",
+                              "par3",
+                              "par4",
+                              "tyo1",
+                              "tyo2",
+                              "tyo3",
+                              "tyo4",
+                              "ldn1",
+                              "ldn2",
+                              "ldn3",
+                              "ldn8",
+                              "sg1",
+                              "sg2",
+                              "sg3"
+                          ],
+    "posters":  {
+                    "bj1":  {
+                                "file":  "beijing_axis.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "bj2":  {
+                                "file":  "lm_bj_tiantan.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "bj3":  {
+                                "file":  "bj_summer_palace.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "bj9":  {
+                                "file":  "beijing_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "wx2":  {
+                                "file":  "lm_wx_lingshan.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "wx4":  {
+                                "file":  "wuxi_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "km1":  {
+                                "file":  "kunming.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "km3":  {
+                                "file":  "kunming_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "km6":  {
+                                "file":  "lm_km_shilin.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "bn1":  {
+                                "file":  "banna.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "bn2":  {
+                                "file":  "lm_bn_manting.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "tc1":  {
+                                "file":  "tengchong.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "tc4":  {
+                                "file":  "lm_tc_volcano.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "gz4":  {
+                                "file":  "lm_gz_shamian.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "gz5":  {
+                                "file":  "guangzhou_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "sh5":  {
+                                "file":  "lm_sh_wukang.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "sz2":  {
+                                "file":  "lm_sz_museum.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "sz3":  {
+                                "file":  "suzhou_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "hz4":  {
+                                "file":  "lm_hz_lingyin.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "hz5":  {
+                                "file":  "hangzhou_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "qd2":  {
+                                "file":  "qingdao_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "qd3":  {
+                                "file":  "lm_qd_badaguan.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "xa1":  {
+                                "file":  "xian_closeup.webp",
+                                "tier":  "legacy-unique",
+                                "spec":  "旧版单点存量图（待按38°新标升级）"
+                            },
+                    "xa4":  {
+                                "file":  "lm_xa_terracotta.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "ny8":  {
+                                "file":  "ny_highline.webp",
+                                "tier":  "dedicated",
+                                "spec":  "独立单地标真图"
+                            },
+                    "sh11":  {
+                                 "file":  "shanghai_rockbund_hd_2k.webp",
+                                 "tier":  "hd-2k",
+                                 "spec":  "2K WebP (1792x2400) · 38°长焦新标",
+                                 "updatedAt":  "2026-12-07"
+                             },
+                    "sh12":  {
+                                 "file":  "shanghai_xujiahui_cathedral_hd_2k.webp",
+                                 "tier":  "hd-2k",
+                                 "spec":  "2K WebP (1792x2400) · 38°长焦新标",
+                                 "updatedAt":  "2026-12-07"
+                             }
+                }
+}

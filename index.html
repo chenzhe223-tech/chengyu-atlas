@@ -3,19 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>城舆 · CHENGYU ATLAS — 中国城市地标地理等轴测海报引擎</title>
+  <title>城舆 · CHENGYU ATLAS — 真实坐标长焦建筑海报与四季 Citywalk 图鉴</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="stylesheet" href="./css/main.css" />
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Navigation Header -->
+  <!-- ==================== 精简单行顶栏 ==================== -->
   <header class="sticky top-0 z-40 bg-[#F6F4EF]/95 backdrop-blur border-b border-[#161B1D]/10">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-15 py-2.5 flex items-center justify-between gap-3">
       <!-- Brand Identity -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-lg bg-[#161B1D] flex items-center justify-center shrink-0 relative overflow-hidden">
@@ -25,40 +24,38 @@
         <div class="truncate">
           <div class="flex items-center gap-2">
             <span class="font-bold tracking-tight text-base sm:text-lg text-[#161B1D]">城舆 · CHENGYU ATLAS</span>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono-num font-semibold bg-[#2A7F62]/12 text-[#2A7F62] border border-[#2A7F62]/25">GEO-LOCK v2.0</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono-num font-semibold bg-[#2A7F62]/12 text-[#2A7F62] border border-[#2A7F62]/25">38° 长焦 · 0% 天空</span>
           </div>
-          <p class="text-[11px] text-[#5A6568] truncate">全球城市地标等轴测地理海报引擎 · 23城230景真实坐标锚定</p>
+          <p class="text-[11px] text-[#5A6568] truncate">23 城真实 WGS-84 单视角建筑海报图鉴 · 四季 Citywalk 导览</p>
         </div>
       </div>
 
-      <!-- Primary View Switcher -->
+      <!-- 精简 4 入口导航（保留四季 Citywalk 为特色栏目） -->
       <nav class="hidden lg:flex items-center gap-1 bg-white/90 p-1 rounded-xl border border-[#161B1D]/10 shadow-xs shrink-0">
-        <button data-tab="studio" class="tab-btn active whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
-          <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0"></i>应用原型
+        <button data-tab="studio" class="tab-btn active whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+          <i data-lucide="image" class="w-3.5 h-3.5 shrink-0"></i>地标画廊工作台
         </button>
-        <button data-tab="citywalk" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
+        <button data-tab="citywalk" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
           <i data-lucide="footprints" class="w-3.5 h-3.5 text-[#C93B2B] shrink-0"></i>四季 Citywalk
         </button>
-        <button data-tab="dna" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
-          <i data-lucide="palette" class="w-3.5 h-3.5 shrink-0"></i>风格基因库
+        <button data-tab="atlas" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 shrink-0"></i>23城进度图谱
         </button>
-        <button data-tab="atlas" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
-          <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>23城图谱
-        </button>
-        <button data-tab="arch" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
-          <i data-lucide="cpu" class="w-3.5 h-3.5 shrink-0"></i>技术方案
+        <button data-tab="spec" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568] hover:text-[#161B1D] transition-all flex items-center gap-1.5">
+          <i data-lucide="terminal" class="w-3.5 h-3.5 shrink-0"></i>规范与 PowerShell
         </button>
       </nav>
 
-      <!-- Right Status / Dual Map Config / Collection Counter -->
+      <!-- 右侧精简状态与工具 -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="openTencentBtn" class="whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-[#2A7F62]/10 hover:bg-[#2A7F62]/20 border border-[#2A7F62]/25 text-[#2A7F62] text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#161B1D]/10 text-xs">
+          <span class="w-2 h-2 rounded-full bg-[#2A7F62]"></span>
+          <span class="text-[#5A6568] hidden xl:inline">独立真图</span>
+          <span id="globalVerifiedStat" class="font-mono-num font-bold text-[#161B1D]">25 / 230</span>
+        </div>
+        <button id="openTencentBtn" class="whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-[#2A7F62]/10 hover:bg-[#2A7F62]/20 border border-[#2A7F62]/25 text-[#2A7F62] text-xs font-semibold flex items-center gap-1.5 transition-all" title="坐标系与腾讯地图配置">
           <i data-lucide="globe-2" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="hidden sm:inline" id="tencentKeyBadge">国内外双地图</span>
-        </button>
-        <button id="openAuditBtn" class="whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-[#D9942A]/12 hover:bg-[#D9942A]/22 border border-[#D9942A]/30 text-[#9A6310] text-xs font-semibold flex items-center gap-1.5 transition-all">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="hidden xl:inline">地理核验</span>
+          <span class="hidden sm:inline" id="tencentKeyBadge">双地图</span>
         </button>
         <button id="openCollectionBtn" class="whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-white border border-[#161B1D]/12 hover:border-[#161B1D]/30 text-xs font-semibold flex items-center gap-1.5 transition-all">
           <i data-lucide="layers" class="w-3.5 h-3.5 text-[#C93B2B] shrink-0"></i>
@@ -70,557 +67,233 @@
 
     <!-- Mobile Nav Strip -->
     <div class="lg:hidden flex items-center gap-1.5 px-4 pb-2.5 overflow-x-auto no-scrollbar">
-      <button data-tab="studio" class="tab-btn active shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium">应用 UI 原型</button>
-      <button data-tab="citywalk" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-[#5A6568]">四季 Citywalk</button>
-      <button data-tab="dna" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-[#5A6568]">视觉风格基因库</button>
-      <button data-tab="atlas" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-[#5A6568]">23城230景图谱</button>
-      <button data-tab="arch" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-[#5A6568]">地理锚定方案</button>
+      <button data-tab="studio" class="tab-btn active shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">地标画廊工作台</button>
+      <button data-tab="citywalk" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568]">四季 Citywalk</button>
+      <button data-tab="atlas" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568]">23城进度图谱</button>
+      <button data-tab="spec" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5A6568]">规范与 PowerShell</button>
     </div>
   </header>
 
   <!-- Main Content Area -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4">
 
-    <!-- ================= VIEW 1: INTERACTIVE APP UI PROTOTYPE (STUDIO) ================= -->
+    <!-- ================= VIEW 1: 两栏大画幅地标画廊工作台 (STUDIO) ================= -->
     <section id="view-studio" class="space-y-4">
-      <!-- City Strip Selector -->
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2 flex-wrap w-full">
-          <div class="inline-flex bg-[#F6F4EF] p-0.5 rounded-xl border border-[#161B1D]/10 shrink-0">
-            <button id="regionCnBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#161B1D] text-white transition">国内 11 城</button>
-            <button id="regionIntlBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#5A6568] hover:text-[#161B1D] transition">国际 12 城</button>
-          </div>
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 flex-1" id="cityTabsContainer"></div>
+      <!-- 紧凑城市条（透出各城真实进度） -->
+      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-2.5 flex items-center gap-2">
+        <div class="inline-flex bg-[#F6F4EF] p-0.5 rounded-xl border border-[#161B1D]/10 shrink-0">
+          <button id="regionCnBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#161B1D] text-white transition">国内 11 城</button>
+          <button id="regionIntlBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#5A6568] hover:text-[#161B1D] transition">国际 12 城</button>
         </div>
-        <div class="flex items-center gap-2 text-[11px] font-mono-num text-[#5A6568]">
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F6F4EF] border border-[#161B1D]/8">
-            <span class="w-2 h-2 rounded-full bg-[#2A7F62]"></span>
-            WGS-84 真实地理坐标锁定
-          </span>
-        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0" id="cityTabsContainer"></div>
       </div>
 
-      <!-- 3-Column Studio Workspace -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <!-- 两栏大画幅主舞台：左 4 栏列表筛选 + 右 8 栏大海报与核验卡 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-        <!-- LEFT RAIL: 10 Landmarks List -->
-        <div class="xl:col-span-3 bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden flex flex-col max-h-[760px]">
-          <div class="p-3.5 border-b border-[#161B1D]/8 bg-[#FAF9F6]">
-            <div class="flex items-center justify-between mb-2">
-              <div>
-                <h2 id="leftCityTitle" class="font-bold text-sm text-[#161B1D]">北京 · 10大核心地标</h2>
-                <p id="leftCitySubtitle" class="text-[11px] text-[#5A6568]">中轴古建与现代地标群</p>
+        <!-- LEFT RAIL (4 cols): 城市地标筛选与导航 -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden flex flex-col lg:max-h-[780px]">
+          <div class="p-4 border-b border-[#161B1D]/8 bg-[#FAF9F6] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h2 id="leftCityTitle" class="font-bold text-base text-[#161B1D] truncate">上海 · 10 处地标</h2>
+                <p id="leftCitySubtitle" class="text-xs text-[#5A6568] truncate mt-0.5">黄浦江两岸、万国建筑与陆家嘴天际线</p>
               </div>
-              <span class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-[#161B1D]/6 text-[#161B1D]">10 SPOTS</span>
+              <span id="leftCityProgressBadge" class="shrink-0 text-xs font-mono-num font-bold px-2.5 py-1 rounded-lg bg-[#2A7F62]/12 text-[#2A7F62]">1 / 10</span>
             </div>
+
+            <!-- 快速筛选胶囊：全部 / 仅看已验收 / 待补齐 -->
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F6F4EF] border border-[#161B1D]/10">
+              <button data-lm-filter="all" class="lm-filter-btn py-1.5 rounded-lg text-xs font-bold transition bg-white text-[#161B1D] shadow-xs">全部</button>
+              <button data-lm-filter="verified" class="lm-filter-btn py-1.5 rounded-lg text-xs font-semibold transition text-[#5A6568] hover:text-[#161B1D]">✓ 已验收</button>
+              <button data-lm-filter="pending" class="lm-filter-btn py-1.5 rounded-lg text-xs font-semibold transition text-[#5A6568] hover:text-[#161B1D]">待补齐</button>
+            </div>
+
             <div class="relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-[#5A6568] absolute left-2.5 top-2.5"></i>
-              <input id="landmarkSearch" type="text" placeholder="筛选当前城市地标..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#161B1D]/12 rounded-lg focus:outline-none focus:border-[#C93B2B]" />
+              <i data-lucide="search" class="w-3.5 h-3.5 text-[#5A6568] absolute left-3 top-2.5"></i>
+              <input id="landmarkSearch" type="text" placeholder="搜索地标名、分类或空间锚点..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#161B1D]/12 rounded-lg focus:outline-none focus:border-[#C93B2B]" />
             </div>
           </div>
           <div id="landmarkList" class="divide-y divide-[#161B1D]/6 overflow-y-auto flex-1"></div>
-        </div>
+        </aside>
 
-        <!-- CENTER STAGE: Synchronized Real Map + Live Poster Preview -->
-        <div class="xl:col-span-6 space-y-4">
-          <!-- Telemetry HUD Bar -->
-          <div class="bg-[#161B1D] text-[#F6F4EF] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="px-2.5 py-1 rounded-lg bg-[#C93B2B] text-white text-xs font-bold tracking-wide" id="hudCityBadge">BJ</div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <h3 id="hudLandmarkName" class="font-bold text-sm">故宫博物院</h3>
-                  <span id="hudLandmarkTag" class="text-[10px] px-1.5 py-0.5 rounded bg-white/12 text-[#A8D5CE]">世界遗产</span>
-                </div>
-                <div class="text-[11px] font-mono-num text-white/70 flex items-center gap-3 mt-0.5">
-                  <span id="hudCoords">39.91556°N, 116.39083°E</span>
-                  <span>·</span>
-                  <span id="hudCameraReadout">方位 0°N / 俯角 45°</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button id="toggleBasemapBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition flex items-center gap-1.5">
-                <i data-lucide="globe" class="w-3.5 h-3.5 text-[#A8D5CE]"></i>
-                <span id="basemapLabel">卫星影像</span>
-              </button>
-              <button id="toggleGridBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition flex items-center gap-1.5">
-                <i data-lucide="grid" class="w-3.5 h-3.5 text-[#D9942A]"></i>
-                <span>GIS网格</span>
-              </button>
-            </div>
-          </div>
+        <!-- RIGHT STAGE (8 cols): 大画幅 3:4 海报主角 + 双底图核验与折叠 QA 抽屉 -->
+        <div class="lg:col-span-8 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
 
-          <!-- Dual Interactive Viewport: Real Map + Live Poster -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Real Leaflet Map Card -->
-            <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden flex flex-col">
-              <div class="px-3.5 py-2.5 border-b border-[#161B1D]/8 flex items-center justify-between bg-[#FAF9F6]">
-                <span class="text-xs font-semibold flex items-center gap-1.5">
-                  <i data-lucide="radar" class="w-3.5 h-3.5 text-[#C93B2B]"></i>实景坐标与视锥
-                </span>
-                <div class="flex items-center gap-2">
-                  <span id="studioMapEngineTag" class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-[#2A7F62]/10 text-[#2A7F62] font-semibold whitespace-nowrap">腾讯地图 · GCJ-02</span>
-                  <a id="studioVerifyMapLink" href="https://apis.map.qq.com/" target="_blank" rel="noopener noreferrer" class="text-[10px] font-semibold text-[#2A4B8D] hover:underline whitespace-nowrap">实景查验 ↗</a>
-                </div>
+          <!-- 核心主角：大尺寸 3:4 满幅无滤镜海报舞台 -->
+          <div class="xl:col-span-7 bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden flex flex-col">
+            <div class="px-4 py-3 border-b border-[#161B1D]/8 bg-[#FAF9F6] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="hudCityBadge" class="px-2 py-0.5 rounded-md bg-[#161B1D] text-white text-[11px] font-mono-num font-bold shrink-0">SH</span>
+                <h3 id="hudLandmarkName" class="font-bold text-sm text-[#161B1D] truncate">武康大楼</h3>
+                <span id="stageStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2A7F62]/12 text-[#2A7F62] shrink-0">✓ 独立真图</span>
               </div>
-              <div id="geoMap" class="w-full h-[360px] md:h-[420px]"></div>
-              <div class="px-3.5 py-2 bg-[#FAF9F6] border-t border-[#161B1D]/8 flex items-center justify-between text-[11px] text-[#5A6568]">
-                <span id="spatialAnchorNote" class="truncate">以景山中轴为北向锚点，精准锁定紫禁城与周边水系</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="openStudioLightboxBtn" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#161B1D] hover:text-white border border-[#161B1D]/15 text-xs font-semibold transition flex items-center gap-1">
+                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>1:1 灯箱</span>
+                </button>
+                <a id="downloadStudioPosterBtn" href="#" download class="px-2.5 py-1 rounded-lg bg-[#161B1D] hover:bg-[#C93B2B] text-white text-xs font-semibold transition flex items-center gap-1">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i><span>原图</span>
+                </a>
               </div>
             </div>
 
-            <!-- Live Poster Preview Stage -->
-            <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden flex flex-col">
-              <div class="px-3.5 py-2.5 border-b border-[#161B1D]/8 flex items-center justify-between bg-[#FAF9F6]">
-                <span class="text-xs font-semibold flex items-center gap-1.5">
-                  <i data-lucide="image" class="w-3.5 h-3.5 text-[#2A7F62]"></i>海报实时预览画幅
-                </span>
-                <span id="activeStyleBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#C93B2B]/10 text-[#C93B2B]">原版矿物等轴测</span>
-              </div>
+            <!-- 3:4 大画幅舞台（最高 470px 宽，原始无滤镜呈现） -->
+            <div class="p-4 sm:p-5 bg-[#EAE6DC] flex items-center justify-center relative min-h-[480px]">
+              <div id="posterFrame" class="relative w-full max-w-[465px] aspect-[3/4] bg-[#161B1D] rounded-xl poster-frame-shadow overflow-hidden group">
+                <img id="posterImg" src="" alt="City Poster Preview" class="w-full h-full object-cover cursor-zoom-in transition duration-300" />
 
-              <!-- Poster Frame -->
-              <div class="p-3 bg-[#EDEAE2] flex-1 flex items-center justify-center relative min-h-[360px] md:min-h-[420px]">
-                <div id="posterFrame" class="relative w-full max-w-[295px] aspect-[3/4] bg-white p-2 rounded-lg poster-frame-shadow transition-all duration-300 overflow-hidden">
-                  <div class="relative w-full h-full overflow-hidden rounded-sm bg-[#A8D5CE]">
-                    <img id="posterImg" src="" alt="City Poster Preview" class="w-full h-full object-cover transition-all duration-500 style-original" />
-                    <!-- Hard QA Gate Blocked Panel (Zero Stick-Figure Policy: NEVER render SVG placeholder drawings!) -->
-                    <div id="qaBlockedPanel" class="hidden absolute inset-0 bg-[#161B1D] text-[#F6F4EF] flex flex-col justify-between p-4 z-10">
-                      <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                          <div id="qaKicker" class="text-[8.5px] font-mono-num font-bold tracking-widest uppercase text-[#D9942A]">QA GATE · PENDING REAL GEN</div>
-                          <div id="qaTitle" class="text-sm font-black leading-tight mt-1 truncate">待生成专属真图</div>
-                          <div id="qaCat" class="text-[10px] text-white/65 mt-0.5">尚未完成标准模型位图生图</div>
-                        </div>
-                        <span class="px-2 py-0.5 rounded bg-[#C93B2B] text-white text-[8.5px] font-mono-num font-bold shrink-0">未过验收</span>
-                      </div>
-                      <div class="my-2 p-3 rounded-xl bg-white/8 border border-white/15 space-y-2">
-                        <div class="text-[10.5px] font-bold text-[#F4A261]">⛔ 验收门禁已拦截（零简笔画红线）</div>
-                        <p class="text-[10px] text-white/75 leading-relaxed">
-                          严格遵循既定视觉标准，严禁使用几何简笔画替代地标海报。该点位尚未完成真实高清位图生成与人工/脚本双检，当前禁止标记完成或交付入库。
-                        </p>
-                        <div class="pt-1.5 border-t border-white/10 text-[9.5px] font-mono-num text-[#A8D5CE]">
-                          <div>STATUS: PENDING_REAL_RASTER</div>
-                          <div id="qaCoords" class="mt-0.5">0.00000°N, 0.00000°E</div>
-                        </div>
-                      </div>
-                      <div class="bg-white/6 rounded-lg p-2 border border-white/10">
-                        <div class="text-[8.5px] font-mono-num text-white/50 mb-0.5">空间锚点（待送入真实生图管线）：</div>
-                        <div id="qaAnchor" class="text-[9.5px] text-white/85 leading-snug line-clamp-2"></div>
-                      </div>
-                    </div>
-                    <!-- Dynamic Overlays -->
-                    <div id="posterIsoGrid" class="hidden absolute inset-0 iso-grid-overlay pointer-events-none">
-                      <div class="absolute inset-0 flex items-center justify-center">
-                        <div class="w-24 h-24 rounded-full border border-dashed border-white/80 flex items-center justify-center">
-                          <div class="w-2 h-2 rounded-full bg-[#C93B2B] ring-4 ring-white/50"></div>
-                        </div>
-                      </div>
-                      <div class="absolute top-2 left-2 bg-[#161B1D]/80 text-[#A8D5CE] font-mono-num text-[9px] px-1.5 py-0.5 rounded">
-                        OSM+DEM DEPTH LOCK
-                      </div>
-                    </div>
-                    <div id="posterRisoOverlay" class="hidden absolute inset-0 riso-grain-overlay pointer-events-none"></div>
-                    <div id="posterCyberOverlay" class="hidden absolute inset-0 cyber-scan-overlay pointer-events-none"></div>
+                <!-- 悬停操作提示（不遮挡主体） -->
+                <div id="posterHoverBar" class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-[#161B1D]/85 via-[#161B1D]/35 to-transparent opacity-0 group-hover:opacity-100 transition flex items-center justify-between text-white text-xs pointer-events-none">
+                  <span id="posterHoverSpec" class="font-mono-num truncate">独立单地标真图 · 原始无滤镜</span>
+                  <span class="px-2 py-0.5 rounded bg-white/20 backdrop-blur font-semibold shrink-0 ml-2">点击放大审图 ↗</span>
+                </div>
 
-                    <!-- Render Loading Overlay -->
-                    <div id="renderOverlay" class="hidden absolute inset-0 bg-[#161B1D]/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center text-white z-20">
-                      <div class="w-10 h-10 rounded-full border-2 border-[#A8D5CE]/30 border-t-[#A8D5CE] animate-spin mb-3"></div>
-                      <p id="renderStepText" class="text-xs font-medium text-[#A8D5CE] mb-2">拉取 OSM/DEM 真实建筑矢量...</p>
-                      <div class="w-40 h-1.5 bg-white/15 rounded-full overflow-hidden">
-                        <div id="renderProgressBar" class="h-full bg-[#C93B2B] transition-all duration-300" style="width: 15%"></div>
-                      </div>
+                <!-- 友好补图引导面板（替代死板红黑拦截，直接给齐核验+生图+零Token入库操作） -->
+                <div id="qaBlockedPanel" class="hidden absolute inset-0 bg-[#FAF9F6] text-[#161B1D] flex flex-col justify-between p-5 sm:p-6 z-10 overflow-y-auto">
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span id="qaKicker" class="px-2.5 py-1 rounded-full bg-[#D9942A]/15 text-[#9A6314] text-xs font-bold">待生成独立真图</span>
+                      <span id="qaCoords" class="text-xs font-mono-num text-[#2A7F62]">0.00000°N, 0.00000°E</span>
                     </div>
+                    <h4 id="qaTitle" class="text-xl font-bold tracking-tight">地标名称</h4>
+                    <p id="qaCat" class="text-xs text-[#5A6568]"></p>
+                    <p id="qaAnchor" class="text-xs text-[#161B1D]/80 leading-relaxed pt-1"></p>
                   </div>
 
-                  <!-- Archival Poster Bottom Caption Strip -->
-                  <div class="mt-1.5 flex items-center justify-between px-0.5">
-                    <div class="min-w-0">
-                      <div id="posterCaptionTitle" class="text-[10px] font-bold tracking-wider text-[#161B1D] truncate">BEIJING · 故宫博物院</div>
-                      <div id="posterCaptionMeta" class="text-[8.5px] font-mono-num text-[#5A6568]">39.9156°N 116.3908°E · ISO 45°</div>
-                    </div>
-                    <div class="flex items-center gap-0.5 shrink-0">
-                      <span class="w-2 h-2 rounded-full bg-[#C93B2B]"></span>
-                      <span class="w-2 h-2 rounded-full bg-[#D9942A]"></span>
-                      <span class="w-2 h-2 rounded-full bg-[#2A7F62]"></span>
-                      <span class="w-2 h-2 rounded-full bg-[#2A4B8D]"></span>
-                    </div>
+                  <div class="p-4 rounded-xl bg-white border border-[#161B1D]/10 space-y-2 text-xs">
+                    <div class="font-bold text-[#161B1D]">零拼贴补齐 3 步闭环：</div>
+                    <ol class="list-decimal pl-4 space-y-1 text-[#5A6568] leading-relaxed">
+                      <li>点击右侧 <strong>ArcGIS 卫星 + OSM 标注</strong> 完成双底图路网/朝向核验</li>
+                      <li>按 <strong>38° 长焦 · 0% 天空 · 60/30/10 午后暖金</strong> 生图并过 6 关 QA</li>
+                      <li>本机 PowerShell 运行 <code class="text-[#C93B2B] font-mono-num">.\scripts\add-poster.ps1</code> 零 Token 入库</li>
+                    </ol>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button id="pendingCopyPromptBtn" class="py-2.5 px-3 rounded-xl bg-[#C93B2B] hover:bg-[#B03123] text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>复制新标准 Prompt</span>
+                    </button>
+                    <button id="pendingCopyPsBtn" class="py-2.5 px-3 rounded-xl bg-[#161B1D] hover:bg-[#2A3336] text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="terminal" class="w-3.5 h-3.5 text-[#A8D5CE]"></i><span>复制 PS 入库命令</span>
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Geo-Grounded Prompt & ControlNet Payload Compiler -->
-          <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-4">
-            <div class="flex items-center justify-between mb-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-[#161B1D]">实时地理锚定 Prompt & ControlNet 参数编译器</span>
-                <span class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-[#2A4B8D]/10 text-[#2A4B8D]">AUTO-SYNC</span>
+            <!-- 底部精简信息条 -->
+            <div class="px-4 py-2.5 bg-[#FAF9F6] border-t border-[#161B1D]/8 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="hudLandmarkTag" class="px-2 py-0.5 rounded bg-[#161B1D]/8 text-[#161B1D] font-semibold shrink-0">海派洋房</span>
+                <span id="posterSpecMeta" class="text-[#5A6568] truncate">38° 长焦准正交 · 3:4 满幅 0% 天空</span>
               </div>
-              <button id="copyPromptBtn" class="px-2.5 py-1 rounded-lg bg-[#F6F4EF] hover:bg-[#161B1D] hover:text-white text-[11px] font-medium transition flex items-center gap-1">
-                <i data-lucide="copy" class="w-3 h-3"></i>复制指令
+              <button id="collectStudioPosterBtn" class="text-xs font-semibold text-[#C93B2B] hover:underline flex items-center gap-1 shrink-0">
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i><span>加入作品集</span>
               </button>
             </div>
-            <pre id="compiledPromptBox" class="text-[11px] font-mono-num leading-relaxed bg-[#161B1D] text-[#D7E4E1] p-3 rounded-xl overflow-x-auto whitespace-pre-wrap"></pre>
           </div>
-        </div>
 
-        <!-- RIGHT DECK: Director's Control Deck -->
-        <div class="xl:col-span-3 space-y-4">
-          <!-- Perspective Selector -->
-          <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[#161B1D]">01 / 相机视角引擎</h3>
-              <span class="text-[10px] font-mono-num text-[#5A6568]">MULTI-VIEW</span>
-            </div>
-            <div id="perspectiveButtons" class="grid grid-cols-2 gap-2"></div>
+          <!-- 右侧辅助栏：双底图实时核验 + 可折叠 6 关 QA / Prompt / PowerShell 抽屉 -->
+          <div class="xl:col-span-5 space-y-4">
 
-            <!-- Azimuth & Density Controls -->
-            <div class="pt-2 border-t border-[#161B1D]/8 space-y-3">
-              <div>
-                <div class="flex justify-between text-[11px] mb-1">
-                  <span class="font-medium text-[#161B1D]">地理方位角 (Azimuth)</span>
-                  <span id="azimuthVal" class="font-mono-num font-bold text-[#C93B2B]">0° N</span>
+            <!-- 地理坐标与双底图实景地图卡 -->
+            <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-[#161B1D]/8 bg-[#FAF9F6] flex items-center justify-between gap-2">
+                <span class="text-xs font-bold flex items-center gap-1.5 text-[#161B1D]">
+                  <i data-lucide="radar" class="w-3.5 h-3.5 text-[#C93B2B]"></i>双底图实景核验
+                </span>
+                <div class="inline-flex bg-white p-0.5 rounded-lg border border-[#161B1D]/12 text-[11px]">
+                  <button id="basemapSatBtn" class="px-2 py-0.5 rounded-md font-semibold bg-[#161B1D] text-white transition">ArcGIS 卫星</button>
+                  <button id="basemapOsmBtn" class="px-2 py-0.5 rounded-md font-semibold text-[#5A6568] hover:text-[#161B1D] transition">OSM 标注</button>
                 </div>
-                <input id="azimuthSlider" type="range" min="0" max="355" step="5" value="0" class="w-full accent-[#C93B2B] cursor-pointer" />
               </div>
-              <div>
-                <div class="flex justify-between text-[11px] mb-1">
-                  <span class="font-medium text-[#161B1D]">微缩叙事密度 (人物/车船/灯笼)</span>
-                  <span id="densityVal" class="font-mono-num font-bold text-[#2A7F62]">极密 · High</span>
+
+              <div id="geoMap" class="w-full h-[250px]"></div>
+
+              <div class="p-3.5 space-y-2.5 bg-[#FAF9F6] border-t border-[#161B1D]/8 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="hudCoords" class="font-mono-num font-bold text-[#2A7F62]">31.20450°N, 121.43830°E</span>
+                  <button id="copyCoordBtn" class="text-[11px] font-semibold text-[#2A4B8D] hover:underline shrink-0">复制 WGS-84</button>
                 </div>
-                <input id="densitySlider" type="range" min="1" max="3" step="1" value="3" class="w-full accent-[#2A7F62] cursor-pointer" />
+                <p id="spatialAnchorNote" class="text-[11px] text-[#5A6568] leading-relaxed">空间锚点说明</p>
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <a id="arcgisVerifyLink" href="#" target="_blank" rel="noopener noreferrer" class="text-center py-1.5 px-2 rounded-lg bg-white border border-[#161B1D]/12 hover:border-[#161B1D]/35 text-[11px] font-semibold transition">ArcGIS ↗</a>
+                  <a id="osmVerifyLink" href="#" target="_blank" rel="noopener noreferrer" class="text-center py-1.5 px-2 rounded-lg bg-white border border-[#161B1D]/12 hover:border-[#161B1D]/35 text-[11px] font-semibold transition">OSM 标注 ↗</a>
+                  <a id="studioVerifyMapLink" href="#" target="_blank" rel="noopener noreferrer" class="text-center py-1.5 px-2 rounded-lg bg-[#2A7F62]/10 border border-[#2A7F62]/25 text-[#2A7F62] hover:bg-[#2A7F62]/20 text-[11px] font-semibold transition">实景地图 ↗</a>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- Style DNA & Mutation Switcher -->
-          <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[#161B1D]">02 / 风格基因与变异矩阵</h3>
-              <span class="text-[10px] font-mono-num text-[#5A6568]">6 STYLES</span>
-            </div>
-            <div id="styleButtons" class="grid grid-cols-2 gap-2"></div>
-          </div>
+            <!-- 可折叠工程抽屉：6 关 QA + 新标准 Prompt + 零 Token PowerShell 入库 -->
+            <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden">
+              <button id="toggleQaDrawerBtn" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition">
+                <div>
+                  <div class="text-xs font-bold text-[#161B1D] flex items-center gap-1.5">
+                    <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-[#2A7F62]"></i>
+                    <span>生图指令 · 6 关 QA · PowerShell 入库</span>
+                  </div>
+                  <div class="text-[11px] text-[#5A6568] mt-0.5">默认折叠保持界面清爽，补图与验收时展开</div>
+                </div>
+                <span id="qaDrawerArrow" class="text-xs font-mono-num px-2 py-0.5 rounded bg-[#F6F4EF] border border-[#161B1D]/10 text-[#161B1D] shrink-0">展开 ▾</span>
+              </button>
 
-          <!-- Primary Generate CTA -->
-          <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-4 space-y-2.5">
-            <button id="generatePosterBtn" class="w-full py-3 px-4 rounded-xl bg-[#C93B2B] hover:bg-[#B03123] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
-              <span>一键生成地理锚定海报</span>
-            </button>
-            <button id="exportStudioPngBtn" class="w-full py-2.5 px-4 rounded-xl bg-[#161B1D] hover:bg-[#2A3336] text-white font-semibold text-xs transition-all flex items-center justify-center gap-2">
-              <i data-lucide="download" class="w-3.5 h-3.5 text-[#A8D5CE]"></i>
-              <span>导出 1200×1600 高清海报 PNG</span>
-            </button>
-            <p class="text-[11px] text-[#5A6568] text-center">自动锁定当前经纬度白模深度图并存入作品集</p>
-          </div>
-        </div>
+              <div id="qaDrawerBody" class="hidden px-4 pb-4 pt-3 border-t border-[#161B1D]/8 space-y-3.5">
+                <!-- 6-Gate QA -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-[#161B1D]">6 关地理与写实画质自检</span>
+                    <span id="qaScoreBadge" class="font-mono-num text-[11px] font-bold text-[#2A7F62]">0 / 6</span>
+                  </div>
+                  <div id="qaChecklistBox" class="space-y-1 text-[11px]"></div>
+                </div>
 
-      </div>
-    </section>
+                <!-- New-Standard Prompt -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-[#161B1D]">geo-landmark-maquette 标准 Prompt</span>
+                    <button id="copyPromptBtn" class="px-2 py-1 rounded-md bg-[#F6F4EF] hover:bg-[#161B1D] hover:text-white text-[11px] font-semibold transition">复制 Prompt</button>
+                  </div>
+                  <pre id="compiledPromptBox" class="text-[11px] font-mono-num leading-relaxed bg-[#161B1D] text-[#D7E4E1] p-3 rounded-xl overflow-x-auto whitespace-pre-wrap"></pre>
+                </div>
 
-    <!-- ================= VIEW 2: STYLE DNA & SPEC ================= -->
-    <section id="view-dna" class="hidden space-y-6">
-      <!-- Intro Hero -->
-      <div class="bg-[#161B1D] text-[#F6F4EF] rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-        <div class="max-w-2xl space-y-2">
-          <span class="text-[11px] font-mono-num tracking-widest uppercase text-[#A8D5CE]">DESIGN SYSTEM EXTRACTION · 9 REFERENCE POSTERS</span>
-          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">原版海报风格视觉基因拆解 (Style DNA)</h2>
-          <p class="text-sm text-white/75 leading-relaxed">
-            通过对上传的 9 张北京城市海报进行构图几何、矿物色彩、光影逻辑与微缩叙事四个维度的深度解构，我们提炼出一套可跨城市精准迁移的「等轴测微缩建筑插画海报」设计规范（Design Spec）。
-          </p>
-        </div>
-        <div class="grid grid-cols-3 gap-3 shrink-0 w-full lg:w-auto">
-          <div class="bg-white/8 rounded-xl p-3 border border-white/10">
-            <div class="text-lg font-mono-num font-bold text-[#A8D5CE]">30°/45°</div>
-            <div class="text-[11px] text-white/65">等轴测零畸变投影</div>
-          </div>
-          <div class="bg-white/8 rounded-xl p-3 border border-white/10">
-            <div class="text-lg font-mono-num font-bold text-[#D9942A]">8 Core</div>
-            <div class="text-[11px] text-white/65">高纯度矿物色板</div>
-          </div>
-          <div class="bg-white/8 rounded-xl p-3 border border-white/10">
-            <div class="text-lg font-mono-num font-bold text-[#C93B2B]">Hard 45°</div>
-            <div class="text-[11px] text-white/65">硬边几何日光投影</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Mineral Pigment Swatches -->
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-6">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="font-bold text-base">01 / 核心矿物高定色板 (点击复制 Hex)</h3>
-            <p class="text-xs text-[#5A6568]">克制的冷青天空底色衬托古建朱砂琉璃与现代钴蓝玻璃幕墙，拒绝浑浊渐变</p>
-          </div>
-        </div>
-        <div id="swatchGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3"></div>
-      </div>
-
-      <!-- 3 Camera Projection Archetypes with User Reference Images -->
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-6">
-        <h3 class="font-bold text-base mb-1">02 / 三大构图视角母版 (源自上传原图提炼)</h3>
-        <p class="text-xs text-[#5A6568] mb-5">应用内置三大构图机位模板，使同一座城市、同一处地标可一键切换宏观史诗感与街区烟火气</p>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="rounded-xl border border-[#161B1D]/10 overflow-hidden bg-[#FAF9F6] flex flex-col">
-            <div class="aspect-[3/4] overflow-hidden bg-[#A8D5CE]">
-              <img id="dnaImgMacro" src="" alt="Macro Isometric" class="w-full h-full object-cover" />
-            </div>
-            <div class="p-4 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-sm">A. 宏观鸟瞰全景 (Axonometric Macro)</span>
-                <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-[#2A7F62]/12 text-[#2A7F62]">俯角 45°</span>
+                <!-- Zero-Token PowerShell Command -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-[#161B1D]">PowerShell 零 Token 一键入库命令</span>
+                    <button id="copyPsCmdBtn" class="px-2 py-1 rounded-md bg-[#2A7F62]/12 text-[#2A7F62] hover:bg-[#2A7F62] hover:text-white text-[11px] font-semibold transition">复制命令</button>
+                  </div>
+                  <pre id="psCmdBox" class="text-[11px] font-mono-num leading-relaxed bg-[#FAF9F6] border border-[#161B1D]/12 text-[#161B1D] p-2.5 rounded-xl overflow-x-auto whitespace-pre-wrap"></pre>
+                </div>
               </div>
-              <p class="text-xs text-[#5A6568] leading-relaxed">以城市主干道或水系为轴线左右分景，将古建群落、水域地标与现代 CBD 压缩于同一无畸变等轴测画幅，顶部留白 15% 纯色青天与平涂远山。</p>
             </div>
-          </div>
-          <div class="rounded-xl border border-[#161B1D]/10 overflow-hidden bg-[#FAF9F6] flex flex-col">
-            <div class="aspect-[3/4] overflow-hidden bg-[#A8D5CE]">
-              <img id="dnaImgCloseup" src="" alt="Isometric Close-up" class="w-full h-full object-cover" />
-            </div>
-            <div class="p-4 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-sm">B. 微缩轴测街区特写 (Micro-Diorama)</span>
-                <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-[#C93B2B]/12 text-[#C93B2B]">俯角 30°</span>
-              </div>
-              <p class="text-xs text-[#5A6568] leading-relaxed">紧贴单个核心古建与现代楼宇的折叠碰撞，极致刻画琉璃瓦垄、屋顶空调外机、斑马线、公交车与蚂蚁大小的行人，营造「清明上河图」式细看乐趣。</p>
-            </div>
-          </div>
-          <div class="rounded-xl border border-[#161B1D]/10 overflow-hidden bg-[#FAF9F6] flex flex-col">
-            <div class="aspect-[3/4] overflow-hidden bg-[#A8D5CE]">
-              <img id="dnaImgAxis" src="" alt="Central Axis" class="w-full h-full object-cover" />
-            </div>
-            <div class="p-4 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-sm">C. 中轴长焦压缩 (Central-Axis Telephoto)</span>
-                <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-[#2A4B8D]/12 text-[#2A4B8D]">俯角 18°</span>
-              </div>
-              <p class="text-xs text-[#5A6568] leading-relaxed">严格居中对称的礼制中轴视角，利用长焦空间压缩将前景红墙灯笼、中景城市通衢与远景超高层天际线层层堆叠，极具仪式感与纪念海报张力。</p>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- 6-City Cross-Transfer Proof Gallery -->
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-6">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="font-bold text-base">03 / 首期 11 城风格迁移实测样张 (已验证一致性)</h3>
-            <p class="text-xs text-[#5A6568]">基于上述风格基因，已为北京及新增 10 城完成全套风格一致性实测</p>
-          </div>
-        </div>
-        <div id="cityProofGallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
-      </div>
-    </section>
-
-    <!-- ================= VIEW 3: 60-SPOT GEO-ATLAS DIRECTORY ================= -->
-    <section id="view-atlas" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="font-bold text-lg text-[#161B1D]">全球 23 城 × 10 地标真实地理坐标图谱 (国内11城 + 国际12城 = 230景)</h2>
-          <p class="text-xs text-[#5A6568]">所有经纬度均经过 WGS-84 地理数据核验，点击任意地标即可直达工作台锁定视锥</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <select id="atlasCityFilter" class="px-3 py-1.5 text-xs bg-[#F6F4EF] border border-[#161B1D]/12 rounded-lg font-medium">
-            <option value="all">全部 23 座城市 (230景)</option>
-          </select>
-          <input id="atlasSearchInput" type="text" placeholder="搜索地标名称或特色..." class="px-3 py-1.5 text-xs bg-white border border-[#161B1D]/12 rounded-lg flex-1 sm:w-52 focus:outline-none focus:border-[#C93B2B]" />
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-[#FAF9F6] border-b border-[#161B1D]/10 text-[11px] font-semibold text-[#5A6568] uppercase tracking-wider">
-                <th class="py-3 px-4">城市</th>
-                <th class="py-3 px-4">地标 / 标志性区域</th>
-                <th class="py-3 px-4">类别</th>
-                <th class="py-3 px-4">真实经纬度 (WGS-84)</th>
-                <th class="py-3 px-4">推荐主视角</th>
-                <th class="py-3 px-4">地理空间锚定说明</th>
-                <th class="py-3 px-4 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody id="atlasTableBody" class="divide-y divide-[#161B1D]/6 text-xs"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= VIEW 4: GEO-AI ARCHITECTURE & ROADMAP ================= -->
-    <section id="view-arch" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-6 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
-          <div>
-            <span class="text-[11px] font-mono-num text-[#C93B2B] font-bold">CORE INNOVATION · SOLVING AI SPATIAL HALLUCINATION</span>
-            <h2 class="text-xl font-bold mt-0.5">如何确保生成海报的「真实地图位置坐标准确」？</h2>
-          </div>
-          <span class="text-xs px-3 py-1 rounded-full bg-[#2A7F62]/12 text-[#2A7F62] font-medium self-start">GIS 白模深度锁 + 多重 ControlNet 管线</span>
-        </div>
-        <p class="text-xs sm:text-sm text-[#5A6568] leading-relaxed">
-          普通文生图模型在画城市全景时常出现「空间幻觉」（例如把鸟巢画在故宫旁边、把珠江流向画反）。<strong>城舆 CHENGYU ATLAS</strong> 引入 4 阶段地理锚定生成管线：在生图前先基于真实地图矢量与高程渲染出精准的 3D 等轴测白模控制图，从底层几何彻底锁死每一栋建筑、每一条水系与道路的真实方位关系。
-        </p>
-
-        <!-- 4-Stage Pipeline Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10 p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-num text-xs font-bold text-[#C93B2B]">STAGE 01</span>
-              <i data-lucide="map" class="w-4 h-4 text-[#161B1D]"></i>
-            </div>
-            <h3 class="font-bold text-sm">真实地理数据切片</h3>
-            <p class="text-xs text-[#5A6568] leading-relaxed">输入目标地标 WGS-84 坐标、相机方位角 (Bearing) 与视锥半径，实时拉取 OSM / 天地图 3D 建筑轮廓、水系矢量与 SRTM 地形高程 (DEM)。</p>
-          </div>
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10 p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-num text-xs font-bold text-[#D9942A]">STAGE 02</span>
-              <i data-lucide="box" class="w-4 h-4 text-[#161B1D]"></i>
-            </div>
-            <h3 class="font-bold text-sm">等轴测白模控制图渲染</h3>
-            <p class="text-xs text-[#5A6568] leading-relaxed">在无头 3D 引擎（Three.js / Cesium / Blender Headless）中以正交或长焦相机渲染三张控制图：<strong>Depth 深度图 + Canny 建筑线稿 + Semantic 语义色块图</strong>（水系=青、古建=红、现代=蓝）。</p>
-          </div>
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10 p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-num text-xs font-bold text-[#2A7F62]">STAGE 03</span>
-              <i data-lucide="layers" class="w-4 h-4 text-[#161B1D]"></i>
-            </div>
-            <h3 class="font-bold text-sm">风格 LoRA + 区域重绘</h3>
-            <p class="text-xs text-[#5A6568] leading-relaxed">以「矿物等轴测主风格 LoRA」配合 IP-Adapter 锁定硬边光影与矿物色板；对核心地标（如广州塔、和顺图书馆、金马碧鸡坊）采用地标级 LoRA 局部高精锚定。</p>
-          </div>
-          <div class="rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10 p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-num text-xs font-bold text-[#2A4B8D]">STAGE 04</span>
-              <i data-lucide="printer" class="w-4 h-4 text-[#161B1D]"></i>
-            </div>
-            <h3 class="font-bold text-sm">微缩细节超分与印制</h3>
-            <p class="text-xs text-[#5A6568] leading-relaxed">分块超分至 4K/8K 印刷级精度，自动叠加极简城市坐标印章、经纬度刻度与艺术画框，支持一键导出手机壁纸、明信片或接入文创微喷装裱打印。</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Hard QA Acceptance Standards (Zero Stick-Figure Policy) -->
-      <div class="bg-[#161B1D] text-[#F6F4EF] rounded-2xl p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="text-[11px] font-mono-num text-[#F4A261] font-bold">QUALITY ASSURANCE · HARD ACCEPTANCE GATE</span>
-            <h3 class="text-lg font-bold mt-0.5">强制验收标准（一票否决制 · 未通过验收严禁交付）</h3>
-          </div>
-          <span class="px-3 py-1 rounded-full bg-[#2A7F62] text-white text-xs font-mono-num font-bold">ZERO STICK-FIGURE POLICY</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-          <div class="p-3.5 rounded-xl bg-white/8 border border-white/10 space-y-1">
-            <div class="font-mono-num font-bold text-[#A8D5CE]">AC-01 · 零简笔画红线</div>
-            <p class="text-white/75 leading-relaxed">严禁以任何 SVG 几何简笔画、色块拼图或低质占位图替代地标海报；源码级彻底清除兜底简笔画函数。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-white/8 border border-white/10 space-y-1">
-            <div class="font-mono-num font-bold text-[#A8D5CE]">AC-02 · 真实位图与分辨率底线</div>
-            <p class="text-white/75 leading-relaxed">所有标记为「✓ 已验收」的地标必须绑定按既定矿物等轴测 / 满屏无天空微距标准生成的真实高清位图（宽≥512px）。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-white/8 border border-white/10 space-y-1">
-            <div class="font-mono-num font-bold text-[#A8D5CE]">AC-03 · 诚实状态与交付阻断</div>
-            <p class="text-white/75 leading-relaxed">尚未完成单点真图生成的地标强制标注「待真图」，预览区展示验收拦截卡并禁用交付入库按钮，绝不伪造“已校准”。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-white/8 border border-white/10 space-y-1">
-            <div class="font-mono-num font-bold text-[#A8D5CE]">AC-04 · 地标与坐标严格一致</div>
-            <p class="text-white/75 leading-relaxed">杜绝张冠李戴（如用钟楼图充当兵马俑、用高线公园简笔画充当真图），所有地标经纬度均为 WGS-84 核验坐标。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-white/8 border border-white/10 space-y-1">
-            <div class="font-mono-num font-bold text-[#A8D5CE]">AC-05 · 高缩放瓦片零缺失</div>
-            <p class="text-white/75 leading-relaxed">底图全面采用支持 Zoom 17 的 ArcGIS World_Street_Map 与卫星影像，根除中国区域 Zoom 14 报瓦片缺失问题。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-white/8 border border-white/10 space-y-1">
-            <div class="font-mono-num font-bold text-[#A8D5CE]">AC-06 · 自动化门禁脚本 100% PASS</div>
-            <p class="text-white/75 leading-relaxed">每次构建必须通过 qa_acceptance_gate.py 与 check_web_app.py 双重脚本校验，任一红线失败直接阻断发布。</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Comparison Table & Commercial Roadmap -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-6 space-y-3">
-          <h3 class="font-bold text-base">传统 AI 城市插画 vs. 城舆地理锚定引擎</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="border-b border-[#161B1D]/10 text-[#5A6568]">
-                  <th class="py-2 pr-3">评估维度</th>
-                  <th class="py-2 px-3">传统文生图</th>
-                  <th class="py-2 pl-3 text-[#2A7F62]">城舆 GEO-LOCK</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#161B1D]/6">
-                <tr>
-                  <td class="py-2.5 pr-3 font-medium">地标相对位置</td>
-                  <td class="py-2.5 px-3 text-[#5A6568]">随机拼贴，东西南北错乱</td>
-                  <td class="py-2.5 pl-3 font-medium text-[#161B1D]">严格遵循真实地图矢量方位</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-3 font-medium">多视角一致性</td>
-                  <td class="py-2.5 px-3 text-[#5A6568]">换角度即建筑变形失真</td>
-                  <td class="py-2.5 pl-3 font-medium text-[#161B1D]">同坐标切换鸟瞰/特写/中轴</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-3 font-medium">冷门地标还原</td>
-                  <td class="py-2.5 px-3 text-[#5A6568]">腾冲/无锡局部常画成通用古镇</td>
-                  <td class="py-2.5 pl-3 font-medium text-[#161B1D]">3D 白模 + 地标特征词库双重约束</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-3 font-medium">衍生风格扩展</td>
-                  <td class="py-2.5 px-3 text-[#5A6568]">换风格需重写长提示词</td>
-                  <td class="py-2.5 pl-3 font-medium text-[#161B1D]">白模不变，一键热切换 6 大风格基因</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-6 space-y-3">
-          <h3 class="font-bold text-base">分期上线与商业化路线图</h3>
-          <div class="space-y-3 text-xs">
-            <div class="p-3 rounded-xl bg-[#FAF9F6] border-l-4 border-[#C93B2B]">
-              <div class="font-bold text-[#161B1D]">Phase 1 · 种子11城旗舰上线 (当前规划)</div>
-              <p class="text-[#5A6568] mt-1">上线北京、无锡、昆明、西双版纳、腾冲、广州、上海、苏州、杭州、青岛、西安共 110 个精调坐标地标；支持 4 视角 × 6 风格一键出图与高清壁纸下载。</p>
-            </div>
-            <div class="p-3 rounded-xl bg-[#FAF9F6] border-l-4 border-[#D9942A]">
-              <div class="font-bold text-[#161B1D]">Phase 2 · 自由选点与旅行轨迹合成</div>
-              <p class="text-[#5A6568] mt-1">开放全国地图任意经纬度框选生成；支持用户导入旅行打卡路线，把整趟行程合成为一张专属「城市旅行长卷海报」。</p>
-            </div>
-            <div class="p-3 rounded-xl bg-[#FAF9F6] border-l-4 border-[#2A7F62]">
-              <div class="font-bold text-[#161B1D]">Phase 3 · 实体文创与城市文旅联名 (C2M)</div>
-              <p class="text-[#5A6568] mt-1">打通艺术微喷装裱画、冰箱贴、丝巾、城市明信片按需印刷，为文旅局/精品酒店/航空公司提供定制城市地标视觉资产。</p>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-
-    <!-- ================= VIEW 5: SEASONAL CITYWALK & DYNAMIC 3D PAPER-CUT STUDIO ================= -->
+    <!-- ================= VIEW 2: 特色栏目 · 四季 CITYWALK ================= -->
     <section id="view-citywalk" class="hidden space-y-4">
-      <!-- Top Filter Bar: 11 Cities + 4 Seasons -->
+      <!-- Top Filter Bar: 23 Cities + 4 Seasons -->
       <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-            <div class="flex items-center gap-2 w-full sm:w-auto flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
             <div class="inline-flex bg-[#F6F4EF] p-0.5 rounded-xl border border-[#161B1D]/10 shrink-0">
               <button id="cwRegionCnBtn" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#161B1D] text-white transition">国内 11 城</button>
               <button id="cwRegionIntlBtn" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#5A6568] hover:text-[#161B1D] transition">国际 12 城</button>
             </div>
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1" id="cwCityTabs"></div>
           </div>
-          </div>
           <span class="text-[11px] font-mono-num px-2.5 py-1 rounded-lg bg-[#C93B2B]/10 text-[#C93B2B] font-semibold shrink-0">
-            23城 × 4季 × 3路线 = 276 条全球主题漫游
+            23城 × 4季 × 3路线 = 276 条主题漫游
           </span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#161B1D]/8">
           <div class="flex items-center gap-2 flex-wrap" id="cwSeasonTabs"></div>
           <div class="text-[11px] text-[#5A6568] flex items-center gap-1.5">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#D9942A]"></i>
-            <span>含真实经纬度轨迹、打卡点、时令必吃美食与 6 大独立画风动/静态平面导览海报</span>
+            <span>真实经纬度步行轨迹 · 时令美食 · 6 大独立画风海报 · 打卡点直连地标高清真图</span>
           </div>
         </div>
       </div>
@@ -628,19 +301,19 @@
       <!-- 3 Curated Seasonal Route Cards -->
       <div id="cwRouteCards" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
 
-      <!-- Custom Route Composer Bar (Pick any 3 stops from the active city's 10 verified landmarks) -->
+      <!-- Custom Route Composer Bar -->
       <div class="bg-white rounded-2xl border border-[#161B1D]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2">
           <button id="toggleCustomRouteBtn" class="px-3 py-1.5 rounded-lg bg-[#F6F4EF] hover:bg-[#161B1D] hover:text-white text-xs font-bold transition flex items-center gap-1.5 border border-[#161B1D]/12">
             <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#C93B2B]"></i>
             <span id="customRouteBtnLabel">自选打卡点定制路线</span>
           </button>
-          <span id="customRouteHint" class="text-[11px] text-[#5A6568]">点击开启后，可从当前城市 10 大地标中任选 3 站自动计算真实步行里程</span>
+          <span id="customRouteHint" class="text-[11px] text-[#5A6568]">点击开启后，可从当前城市地标中任选 3 站自动计算真实步行里程</span>
         </div>
         <div id="customStopsPicker" class="hidden w-full pt-2 border-t border-[#161B1D]/8 flex flex-wrap gap-1.5"></div>
       </div>
 
-      <!-- Main Workspace: Left Route Map + Itinerary/Food | Right Dynamic 3D Paper-Cut Poster Studio -->
+      <!-- Main Workspace: Left Route Map + Itinerary/Food | Right Citywalk Poster Workshop -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
 
         <!-- LEFT (6 cols): Real Geographic Route Map + Check-In Stops & Must-Eat Foods -->
@@ -657,23 +330,21 @@
                 <a id="cwVerifyMapLink" href="https://apis.map.qq.com/" target="_blank" rel="noopener noreferrer" class="text-[10px] px-2 py-0.5 rounded bg-[#2A7F62] hover:bg-[#236B52] text-white font-semibold whitespace-nowrap transition">查验坐标 ↗</a>
               </div>
             </div>
-            <div id="cwRouteMap" class="w-full h-[320px] sm:h-[350px]"></div>
+            <div id="cwRouteMap" class="w-full h-[320px] sm:h-[360px]"></div>
           </div>
 
           <!-- Stops & Must-Eat Food Dual Panel -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Ordered Check-In Stops -->
             <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-[#161B1D] flex items-center gap-1.5">
-                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#C93B2B]"></i>路线打卡点 (真实坐标)
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#C93B2B]"></i>路线打卡点 (联动高清真图)
                 </h4>
                 <span class="text-[10px] font-mono-num text-[#2A7F62]">GPS SYNC</span>
               </div>
               <div id="cwStopsList" class="space-y-2.5"></div>
             </div>
 
-            <!-- Must-Eat Local Foods -->
             <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-[#161B1D] flex items-center gap-1.5">
@@ -686,16 +357,15 @@
           </div>
         </div>
 
-        <!-- RIGHT (6 cols): V5 Full-Spectrum Static & Dynamic Illustrated Citywalk Poster Workshop -->
+        <!-- RIGHT (6 cols): Citywalk 6-Style Poster Workshop -->
         <div class="xl:col-span-6 bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden flex flex-col">
           <div class="px-4 py-3 border-b border-[#161B1D]/8 bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-xs sm:text-sm font-bold text-[#161B1D] flex items-center gap-1.5">
-                <i data-lucide="wand-2" class="w-4 h-4 text-[#C93B2B]"></i>全量多元风格 Citywalk 海报工坊 (已关闭3D纸雕)
+                <i data-lucide="wand-2" class="w-4 h-4 text-[#C93B2B]"></i>四季 Citywalk 多元画风海报工坊
               </h3>
-              <p class="text-[11px] text-[#5A6568]">六大独立内容画风、排版架构、字体系统与专属微动效，支持静态印刷 / 动态海报双模式</p>
+              <p class="text-[11px] text-[#5A6568]">六大独立画风与版式架构，支持动态微动效 / 静态印刷双模式</p>
             </div>
-            <!-- Static vs Dynamic Mode Switcher -->
             <div class="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-[#161B1D]/12">
               <button id="cwMotionDynamicBtn" class="px-2.5 py-1 rounded-md bg-[#C93B2B] text-white text-[11px] font-semibold transition flex items-center gap-1">
                 <i data-lucide="play" class="w-3 h-3"></i>动态海报
@@ -706,31 +376,137 @@
             </div>
           </div>
 
-          <!-- Poster Live Canvas Stage (True Structural + Artwork + Typography Transformation) -->
-          <div id="cwPosterViewport" class="p-4 sm:p-5 bg-[#EAE6DC] flex items-center justify-center relative min-h-[490px] overflow-hidden">
-            <div id="cwDynamicPosterContainer" class="w-full max-w-[365px] aspect-[3/4] relative rounded-xl shadow-2xl overflow-hidden transition-all duration-300"></div>
+          <div id="cwPosterViewport" class="p-4 sm:p-5 bg-[#EAE6DC] flex items-center justify-center relative min-h-[520px] overflow-hidden">
+            <div id="cwDynamicPosterContainer" class="w-full max-w-[405px] aspect-[3/4] relative rounded-xl shadow-2xl overflow-hidden transition-all duration-300"></div>
           </div>
 
-          <!-- 6 Flagship Full-Art Styles Matrix + Style Spec + CTA -->
           <div class="p-4 border-t border-[#161B1D]/8 space-y-3 bg-white">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-[#161B1D]">6 大独立画风 × 独立排版工坊（点击切换整套画面与版式）</span>
+              <span class="text-xs font-bold text-[#161B1D]">6 大独立画风 × 排版工坊</span>
               <span id="cwMotionStatusPill" class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-[#C93B2B]/10 text-[#C93B2B] font-bold">DYNAMIC · 动效开启</span>
             </div>
             <div id="cwStyleButtons" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
 
-            <!-- Style Architecture Breakdown -->
             <div id="cwStylePromptNote" class="px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/8 text-[11px] text-[#5A6568] leading-relaxed"></div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button id="cwGeneratePosterBtn" class="py-2.5 px-4 rounded-xl bg-[#C93B2B] hover:bg-[#B03123] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                <span>生成当前风格海报并收藏</span>
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                <span>收藏当前风格路线海报</span>
               </button>
               <button id="cwCopyRoutePromptBtn" class="py-2.5 px-4 rounded-xl bg-[#161B1D] hover:bg-[#2C3538] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
                 <i data-lucide="copy" class="w-3.5 h-3.5 text-[#A8D5CE]"></i>
                 <span>复制该风格完整生图指令</span>
               </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: 23 城真图验收进度与地理图谱 (ATLAS) ================= -->
+    <section id="view-atlas" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-bold text-lg text-[#161B1D]">23 城独立真图验收进度总览与 WGS-84 地标图谱</h2>
+          <p class="text-xs text-[#5A6568] mt-0.5">已自动剔除 46 项共享拼贴伪验收；点击城市卡片或地标行直达工作台</p>
+        </div>
+        <div class="flex items-center gap-2.5 text-xs font-mono-num">
+          <div class="px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+            <span class="text-[#5A6568]">已验收</span>
+            <strong id="atlasVerifiedNum" class="ml-1.5 text-sm text-[#2A7F62]">25</strong>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+            <span class="text-[#5A6568]">2K新标</span>
+            <strong id="atlasHd2kNum" class="ml-1.5 text-sm text-[#C93B2B]">0</strong>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+            <span class="text-[#5A6568]">待换拼贴</span>
+            <strong id="atlasCollageNum" class="ml-1.5 text-sm text-[#D9942A]">46</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 23城进度卡片矩阵 -->
+      <div id="atlasProgressGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+
+      <!-- 筛选与明细表 -->
+      <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden">
+        <div class="p-4 border-b border-[#161B1D]/8 bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-[#161B1D]">全量地标坐标与验收状态明细</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="atlasCityFilter" class="px-3 py-1.5 text-xs bg-white border border-[#161B1D]/12 rounded-lg font-medium">
+              <option value="all">全部 23 座城市</option>
+            </select>
+            <select id="atlasStatusFilter" class="px-3 py-1.5 text-xs bg-white border border-[#161B1D]/12 rounded-lg font-medium">
+              <option value="all">全部状态</option>
+              <option value="verified">✓ 已验收真图</option>
+              <option value="hd-2k">★ 仅看 2K 新标</option>
+              <option value="collage">待替换原拼贴</option>
+              <option value="pending">待补齐</option>
+            </select>
+            <input id="atlasSearchInput" type="text" placeholder="搜索地标名称或锚点..." class="px-3 py-1.5 text-xs bg-white border border-[#161B1D]/12 rounded-lg w-48 focus:outline-none focus:border-[#C93B2B]" />
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#FAF9F6] border-b border-[#161B1D]/10 text-[11px] font-semibold text-[#5A6568] uppercase tracking-wider">
+                <th class="py-3 px-4">城市</th>
+                <th class="py-3 px-4">地标</th>
+                <th class="py-3 px-4">验收状态</th>
+                <th class="py-3 px-4">WGS-84 经纬度</th>
+                <th class="py-3 px-4">空间锚点</th>
+                <th class="py-3 px-4 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="atlasTableBody" class="divide-y divide-[#161B1D]/6 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 4: 统一生图标准与零 Token PowerShell 运维 (SPEC) ================= -->
+    <section id="view-spec" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-[#161B1D]">统一生图规范（geo-landmark-maquette）</h2>
+            <span class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-[#2A7F62]/12 text-[#2A7F62] font-semibold">ACTIVE SPEC</span>
+          </div>
+          <ul class="space-y-2 text-xs text-[#5A6568] leading-relaxed">
+            <li><strong class="text-[#161B1D]">镜头投影：</strong>38° 长焦准正交轴测，单视角无广角畸变</li>
+            <li><strong class="text-[#161B1D]">画幅构图：</strong>3:4 竖版满幅、<strong>0% 天空</strong>（边缘到边缘全建筑街区/水系/绿植）</li>
+            <li><strong class="text-[#161B1D]">风格红线：</strong>写实建筑海报，<strong>零动漫描边、零移轴虚化、零简笔画</strong></li>
+            <li><strong class="text-[#161B1D]">光影配色：</strong>60 / 30 / 10 午后暖金活力配色</li>
+            <li><strong class="text-[#161B1D]">地理铁律：</strong>单视角真实 WGS-84 坐标、一地标一图、零跨区拼贴</li>
+            <li><strong class="text-[#161B1D]">前置核验：</strong>ArcGIS World_Imagery 卫星图 + OSM 标注双底图核验 + 6 关 QA</li>
+            <li><strong class="text-[#161B1D]">双规格交付：</strong>原生 896×1200 → 网页端 2K WebP（1792×2400）+ 海报端 3K/4K JPG（2688×3600）</li>
+          </ul>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#161B1D]/10 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-[#161B1D]">PowerShell 零 Token 日常运维工具箱</h2>
+            <span class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-[#161B1D] text-white font-semibold">0 TOKEN</span>
+          </div>
+          <p class="text-xs text-[#5A6568]">所有地标真图映射已独立拆至 <code class="text-[#161B1D] font-mono-num">data/verified_posters.json</code>，日常入库、体检、预览、上线均可在仓库根目录用 PowerShell 直接完成：</p>
+          <div class="space-y-2 text-xs font-mono-num">
+            <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+              <div class="font-bold text-[#161B1D]">.\scripts\preview.ps1</div>
+              <div class="text-[11px] text-[#5A6568] font-sans mt-0.5">零依赖启动本地预览（http://localhost:8080）并自动打开浏览器</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+              <div class="font-bold text-[#161B1D] break-all">.\scripts\add-poster.ps1 -City shanghai -Id sh11 -Name "洛克外滩源" -Lat 31.24380 -Lng 121.48360 -File "D:\path\shanghai_rockbund_hd_2k.webp"</div>
+              <div class="text-[11px] text-[#5A6568] font-sans mt-0.5">一键拷图入库 + 自动更新 cities.json 与 verified_posters.json</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+              <div class="font-bold text-[#161B1D]">.\scripts\audit.ps1</div>
+              <div class="text-[11px] text-[#5A6568] font-sans mt-0.5">离线体检 23 城进度、检测共享拼贴违规、缺失图片与超大体积</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#161B1D]/10">
+              <div class="font-bold text-[#161B1D]">.\scripts\deploy.ps1 -Message "feat: add shanghai HD posters"</div>
+              <div class="text-[11px] text-[#5A6568] font-sans mt-0.5">先过 audit.ps1 门禁，再自动 git add / commit / push 发布</div>
             </div>
           </div>
         </div>
@@ -744,7 +520,7 @@
       <div class="p-4 border-b border-[#161B1D]/10 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-base">我的地理海报作品集</h3>
-          <p class="text-[11px] text-[#5A6568]">记录你在工作台中一键生成的坐标海报快照</p>
+          <p class="text-[11px] text-[#5A6568]">已收藏的地标真图与四季 Citywalk 路线海报快照</p>
         </div>
         <button id="closeCollectionBtn" class="p-1.5 rounded-lg hover:bg-[#F6F4EF]">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -754,34 +530,26 @@
     </div>
   </div>
 
-  <!-- Full-Screen Poster Lightbox Modal -->
-  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-[#161B1D]/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-      <div class="p-3.5 border-b border-[#161B1D]/10 flex items-center justify-between">
-        <div class="min-w-0">
-          <div id="lbTitle" class="font-bold text-sm text-[#161B1D] truncate">北京 · 故宫博物院</div>
-          <div id="lbMeta" class="text-[11px] font-mono-num text-[#2A7F62]">39.9156°N, 116.3908°E</div>
-        </div>
-        <button id="closeLightboxBtn" class="p-1.5 rounded-lg hover:bg-[#F6F4EF]">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+  <!-- Full-Screen 1:1 Poster Lightbox Modal -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-[#161B1D]/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl flex items-center justify-between gap-3 text-white mb-3">
+      <div class="min-w-0">
+        <div id="lbTitle" class="font-bold text-sm sm:text-base truncate">上海 · 武康大楼</div>
+        <div id="lbMeta" class="text-xs font-mono-num text-[#A8D5CE] truncate">31.2045°N, 121.4383°E</div>
       </div>
-      <div class="p-4 bg-[#EDEAE2] flex justify-center">
-        <div class="w-full max-w-[300px] aspect-[3/4] bg-white p-2 rounded-lg shadow-xl overflow-hidden">
-          <div class="w-full h-full overflow-hidden rounded-sm">
-            <img id="lbImg" src="" alt="Poster Preview" class="w-full h-full object-cover" />
-          </div>
-        </div>
-      </div>
-      <div class="p-3.5 flex items-center justify-between gap-2 bg-white border-t border-[#161B1D]/10">
-        <span id="lbTags" class="text-[11px] text-[#5A6568]"></span>
-        <button id="lbDownloadBtn" class="px-3.5 py-1.5 rounded-lg bg-[#161B1D] hover:bg-[#C93B2B] text-white text-xs font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>下载高清 PNG
-        </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="lbZoomToggleBtn" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">1:1 放大审图</button>
+        <a id="lbDownloadBtn" href="#" download class="px-3 py-1.5 rounded-lg bg-[#C93B2B] hover:bg-[#B03123] text-white text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>下载原图
+        </a>
+        <button id="closeLightboxBtn" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">关闭 (ESC)</button>
       </div>
     </div>
+    <div id="lbScrollArea" class="w-full max-w-5xl max-h-[82vh] overflow-auto rounded-2xl bg-black/40 border border-white/10 p-3 flex items-center justify-center">
+      <img id="lbImg" src="" alt="Full Poster Preview" class="lb-img-fit rounded-lg shadow-2xl cursor-zoom-in transition-all" />
+    </div>
+    <div id="lbTags" class="text-xs text-white/70 mt-2"></div>
   </div>
-
 
   <!-- Tencent Map Config & GCJ-02 Coordinate Engine Modal -->
   <div id="tencentModal" class="hidden fixed inset-0 z-50 bg-[#161B1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -789,111 +557,33 @@
       <div class="p-4 border-b border-[#161B1D]/10 flex items-center justify-between bg-[#FAF9F6]">
         <div>
           <h3 class="font-bold text-base flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#2A7F62]"></span>国内腾讯地图 (Tencent Map GL JS) 接入与 GCJ-02 坐标中心
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2A7F62]"></span>坐标系切换与腾讯地图配置
           </h3>
-          <p class="text-[11px] text-[#5A6568]">支持直接填入腾讯位置服务 Key，并内置 WGS-84 ↔ GCJ-02 (火星坐标系) 自动精准纠偏</p>
+          <p class="text-[11px] text-[#5A6568]">支持 WGS-84 ↔ GCJ-02 精准换算与腾讯位置服务 Key 配置</p>
         </div>
         <button id="closeTencentBtn" class="p-1.5 rounded-lg hover:bg-[#161B1D]/8"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 text-xs">
-        <!-- Coordinate System Switcher -->
         <div class="p-3.5 rounded-xl bg-[#F6F4EF] border border-[#161B1D]/10 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="font-bold text-[#161B1D]">全站坐标基准切换 (当前 110 个地标实时换算)</div>
-            <div class="text-[11px] text-[#5A6568]">国内腾讯/高德地图采用 GCJ-02，国际底图采用 WGS-84，已内置精确数学转换</div>
+            <div class="font-bold text-[#161B1D]">Citywalk 坐标输出基准切换</div>
+            <div class="text-[11px] text-[#5A6568]">国内腾讯/高德用 GCJ-02，生图与国际底图用 WGS-84</div>
           </div>
           <div class="flex items-center gap-1 bg-white p-1 rounded-lg border border-[#161B1D]/12">
             <button id="crsGcjBtn" class="px-2.5 py-1 rounded-md bg-[#2A7F62] text-white font-bold text-[11px]">GCJ-02 腾讯坐标</button>
             <button id="crsWgsBtn" class="px-2.5 py-1 rounded-md text-[#5A6568] font-bold text-[11px]">WGS-84 国际坐标</button>
           </div>
         </div>
-
-        <!-- Key Input -->
         <div class="space-y-2">
-          <label class="font-bold text-[#161B1D] block">配置你的腾讯地图 Key (LBS.QQ.COM)</label>
+          <label class="font-bold text-[#161B1D] block">腾讯地图 Key (LBS.QQ.COM)</label>
           <div class="flex gap-2">
             <input id="tencentKeyInput" type="text" placeholder="例如：OB4BZ-D4W3U-B7VVO-4PJWW-6TKDJ-WPB77" class="flex-1 px-3 py-2 rounded-xl border border-[#161B1D]/15 font-mono-num text-xs focus:outline-none focus:border-[#2A7F62]" />
             <button id="saveTencentKeyBtn" class="px-4 py-2 rounded-xl bg-[#2A7F62] hover:bg-[#22664E] text-white font-bold transition shrink-0">保存配置</button>
           </div>
-          <p class="text-[11px] text-[#5A6568]">安全提示：在独立部署/本地开发时将直接加载腾讯地图 GL JS 3D 矢量底图；在当前预览沙箱中为防跨域白屏自动保持兼容底图渲染，同时全站已立即启用 GCJ-02 精准坐标输出。</p>
         </div>
-
-        <!-- Step-by-step Config Guide -->
         <div class="space-y-2">
-          <div class="font-bold text-[#161B1D]">腾讯地图 4 步快速配置指引</div>
-          <ol class="list-decimal pl-5 space-y-1 text-[#5A6568] leading-relaxed">
-            <li>访问腾讯位置服务控制台 (<code class="text-[#161B1D]">lbs.qq.com</code>) → 应用管理 → 创建应用 → 添加 Key。</li>
-            <li>勾选启用 <strong>WebServiceAPI</strong> 与 <strong>JavaScript API GL</strong>（用于 3D 建筑白模与矢量渲染），如开发微信小程序同时勾选<strong>微信小程序</strong>。</li>
-            <li>在「域名白名单」中填入你的生产域名或留空用于本地调试。</li>
-            <li>将下方接入代码片段放入项目 HTML 头部并替换你的 Key 即可无缝启用腾讯 3D 建筑底图：</li>
-          </ol>
           <pre id="tencentCodeSnippet" class="bg-[#161B1D] text-[#A8D5CE] p-3 rounded-xl font-mono-num text-[10.5px] overflow-x-auto"></pre>
-          <button id="copyTencentCodeBtn" class="px-3 py-1.5 rounded-lg bg-[#161B1D] text-white text-[11px] font-medium">复制腾讯地图 3D 接入代码</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Geo-Fidelity Audit (Hangzhou Case) & Acceptance Criteria Modal -->
-  <div id="auditModal" class="hidden fixed inset-0 z-50 bg-[#161B1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="p-4 border-b border-[#161B1D]/10 flex items-center justify-between bg-[#FAF9F6]">
-        <div>
-          <h3 class="font-bold text-base text-[#161B1D]">地理坐标方位核验报告 (杭州案例) &amp; 升级验收标准</h3>
-          <p class="text-[11px] text-[#5A6568]">实事求是审查 AI 生成图的地理错位与建筑走形，并制定严格可量化验收红线</p>
-        </div>
-        <button id="closeAuditBtn" class="p-1.5 rounded-lg hover:bg-[#161B1D]/8"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-5 text-xs">
-        <!-- Hangzhou Honest Audit -->
-        <div class="rounded-xl border border-[#C93B2B]/25 bg-[#C93B2B]/5 p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-sm text-[#C93B2B]">① 杭州样张地理与实物核验实录（存在 4 处显著偏差）</span>
-            <span class="px-2 py-0.5 rounded bg-[#C93B2B] text-white font-mono-num text-[10px]">需 GIS 纠偏</span>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            <div class="bg-white p-2.5 rounded-lg border border-[#161B1D]/10">
-              <div class="font-bold text-[#161B1D]">❌ 错位1：钱江新城紧贴西湖水面</div>
-              <p class="text-[#5A6568] mt-0.5">实测：钱江新城日月同辉 (30.2467°N, 120.2106°E) 位于西湖正东偏南 <strong>6.5 公里</strong> 钱塘江北岸，中间隔着整个上城区，绝不临西湖。</p>
-            </div>
-            <div class="bg-white p-2.5 rounded-lg border border-[#161B1D]/10">
-              <div class="font-bold text-[#161B1D]">❌ 错位2：雷峰塔/清河坊南北东西颠倒</div>
-              <p class="text-[#5A6568] mt-0.5">实测：雷峰塔在西湖<strong>正南</strong>、断桥在<strong>东北</strong>、清河坊在<strong>东侧</strong>，旧图因跨区域强拼导致指南针方位失真。</p>
-            </div>
-            <div class="bg-white p-2.5 rounded-lg border border-[#161B1D]/10">
-              <div class="font-bold text-[#161B1D]">❌ 走形3：杭州大剧院被画成北京国家大剧院</div>
-              <p class="text-[#5A6568] mt-0.5">实测：杭州大剧院实物为锋利的<strong>倾斜弯月形玻璃体</strong>，旧图受北京参考图干扰被画成了银色巨蛋。</p>
-            </div>
-            <div class="bg-white p-2.5 rounded-lg border border-[#161B1D]/10">
-              <div class="font-bold text-[#161B1D]">❌ 走形4：三潭印月被画成三座高塔</div>
-              <p class="text-[#5A6568] mt-0.5">实测：三潭印月实物为呈等边三角形分布的 <strong>2米高空心球形小石灯塔</strong>，而非一排多层佛塔。</p>
-            </div>
-          </div>
-          <div class="text-[11px] text-[#161B1D] bg-white/90 p-2.5 rounded-lg border border-[#2A7F62]/25">
-            <strong class="text-[#2A7F62]">根治工程方案：</strong>① <strong>单视域半径锁定</strong>（宏观图≤2km、特写图≤350m，严禁跨 6km 强行拼贴西湖+钱江新城）；② <strong>腾讯地图 3D 白模 Depth+Canny 强约束</strong>（先渲染真实相对方位再上色）；③ <strong>地标实物图库 IP-Adapter 局部重绘</strong>（强制校对杭州大剧院弯月/三潭印月石灯形态）。
-          </div>
-        </div>
-
-        <!-- QA Acceptance Criteria Table -->
-        <div class="space-y-2">
-          <h4 class="font-bold text-sm text-[#161B1D]">② 本次升级交付验收标准清单 (QA Acceptance Criteria)</h4>
-          <table class="w-full text-left border-collapse border border-[#161B1D]/10 rounded-xl overflow-hidden">
-            <thead>
-              <tr class="bg-[#FAF9F6] text-[11px] text-[#5A6568] border-b border-[#161B1D]/10">
-                <th class="p-2.5">编号</th>
-                <th class="p-2.5">验收维度</th>
-                <th class="p-2.5">严格交付标准</th>
-                <th class="p-2.5">状态</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#161B1D]/8 text-[11px]">
-              <tr><td class="p-2.5 font-mono-num font-bold">AC-01</td><td class="p-2.5 font-semibold">3D纸雕下线</td><td class="p-2.5 text-[#5A6568]">Citywalk 海报工坊彻底关闭 3D 纸雕选项与层深滑块，聚焦平面多元风格生产力</td><td class="p-2.5 text-[#2A7F62] font-bold">✅ 已通过</td></tr>
-              <tr><td class="p-2.5 font-mono-num font-bold">AC-02</td><td class="p-2.5 font-semibold">全维度风格分化</td><td class="p-2.5 text-[#5A6568]">6 大风格各自具备独立手绘/矢量主画面、独立排版结构、独立字体气质与图例，非仅换框换色</td><td class="p-2.5 text-[#2A7F62] font-bold">✅ 已通过</td></tr>
-              <tr><td class="p-2.5 font-mono-num font-bold">AC-03</td><td class="p-2.5 font-semibold">动/静态双模式</td><td class="p-2.5 text-[#5A6568]">一键切换静态印刷模式与动态海报模式，每种风格拥有专属差异化微动效</td><td class="p-2.5 text-[#2A7F62] font-bold">✅ 已通过</td></tr>
-              <tr><td class="p-2.5 font-mono-num font-bold">AC-04</td><td class="p-2.5 font-semibold">地理与实物核验</td><td class="p-2.5 text-[#5A6568]">完成杭州图 4 项地理/建筑核验并固化单视域防错位机制</td><td class="p-2.5 text-[#2A7F62] font-bold">✅ 已通过</td></tr>
-              <tr><td class="p-2.5 font-mono-num font-bold">AC-05</td><td class="p-2.5 font-semibold">腾讯地图与纠偏</td><td class="p-2.5 text-[#5A6568]">内置 WGS-84 ↔ GCJ-02 数学转换、Key 配置入口与腾讯 GL JS 3D 接入代码</td><td class="p-2.5 text-[#2A7F62] font-bold">✅ 已通过</td></tr>
-            </tbody>
-          </table>
+          <button id="copyTencentCodeBtn" class="px-3 py-1.5 rounded-lg bg-[#161B1D] text-white text-[11px] font-medium">复制接入代码</button>
         </div>
       </div>
     </div>
