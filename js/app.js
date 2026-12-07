@@ -898,6 +898,20 @@ async function bootstrapChengyuData() {
     function getCwRoute() { return getCwRoutes()[cwState.routeIdx] || getCwRoutes()[0]; }
     function getCwStyle() { return CW_STYLES.find(s => s.id === cwState.styleId) || CW_STYLES[0]; }
 
+    // 7th style: real-scene triptych assembled from VERIFIED_POSTERS (no data file change)
+    const CW_REAL_TRIPTYCH_STYLE = {
+      id: "realty-triptych",
+      name: "实景三联卡",
+      en: "REAL-SCENE TRIPTYCH",
+      dot: "#2A7F62",
+      desc: "当前路线 3 个打卡点的已验收高清真图三联明信片；尚无真图的站点显示 WGS-84 坐标占位卡，点击真图可进灯箱 1:1 审图。",
+      motionDesc: "三卡依次浮现 + 明信片落印",
+      gradeCss: ""
+    };
+    function ensureCitywalkStyles() {
+      if (!CW_STYLES.some(s => s.id === CW_REAL_TRIPTYCH_STYLE.id)) CW_STYLES.push(CW_REAL_TRIPTYCH_STYLE);
+    }
+
     // STRICT CITY-LOCKED ARTWORK RESOLVER: NEVER shows another city's image!
     function resolveCitywalkArtwork(city, style) {
       if (style.exactCityId === city.id && style.exactArt) {
@@ -984,6 +998,65 @@ async function bootstrapChengyuData() {
       }
     }
 
+    function buildRealTriptychPoster(city, season, route, stops, isDyn) {
+      const cards = stops.map((lm, i) => {
+        const verified = getVerifiedPoster(lm.id);
+        const coord = fmtCoord(lm.lat, lm.lng, 4, city.region);
+        if (verified && verified.src) {
+          return `
+            <button type="button" class="cw-triptych-card" title="点击灯箱放大"
+              data-cw-triptych-img="${verified.src}" data-cw-triptych-name="${lm.name}"
+              data-cw-triptych-coord="${coord}" data-cw-triptych-file="${verified.file || ''}">
+              <img src="${verified.src}" class="cw-triptych-photo" alt="${lm.name} · 已验收真图" />
+              <span class="cw-triptych-caption"><b>0${i + 1}</b>${lm.name}<small>已验收真图 · 点击放大</small></span>
+            </button>`;
+        }
+        return `
+          <div class="cw-triptych-card cw-triptych-placeholder">
+            <div class="cw-triptych-stamp">待补图</div>
+            <div class="cw-triptych-coord">${coord.replace(/, /g, "<br>")}</div>
+            <span class="cw-triptych-caption"><b>0${i + 1}</b>${lm.name}<small>坐标占位卡 · 等待真图入库</small></span>
+          </div>`;
+      }).join("");
+      const realCount = stops.filter(lm => Boolean(getVerifiedPoster(lm.id) && getVerifiedPoster(lm.id).src)).length;
+      return `
+        <div class="w-full h-full cw-triptych-shell flex flex-col relative overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b-2 border-[#161B1D] bg-[#FBF8F0] flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-base font-black tracking-tight truncate">${city.name}</span>
+                <span class="text-[9px] font-mono-num tracking-widest text-[#2A7F62] whitespace-nowrap">${city.en}</span>
+              </div>
+              <div class="text-[9.5px] font-bold text-[#5A6568] truncate">${route.title} · ${route.vibe}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full border-2 border-[#161B1D] bg-[#F6D365] text-[9px] font-black whitespace-nowrap shrink-0">${season.short}三联</span>
+          </div>
+          <div class="flex-1 min-h-0 grid grid-cols-3 gap-1.5 p-2.5 ${isDyn ? 'cw-triptych-motion' : ''}">${cards}</div>
+          <div class="px-3 py-2 border-t-2 border-[#161B1D] bg-[#FBF8F0] space-y-1 shrink-0">
+            <div class="text-[9px] font-bold truncate">① ${stops[0].name} → ② ${stops[1].name} → ③ ${stops[2].name}</div>
+            <div class="flex items-center justify-between gap-2 text-[8.5px] font-mono-num text-[#5A6568]">
+              <span class="truncate">${route.dist} · ${route.dur} · 真图 ${realCount}/3</span>
+              <span class="truncate">必吃：${route.foods.join(' / ')}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bindTriptychLightbox() {
+      document.querySelectorAll("[data-cw-triptych-img]").forEach(el => {
+        el.addEventListener("click", () => {
+          openLightbox({
+            img: el.dataset.cwTriptychImg,
+            city: getCwCity().name,
+            landmark: el.dataset.cwTriptychName,
+            coords: el.dataset.cwTriptychCoord,
+            spec: "实景三联卡 · 已验收真图 1:1 审图",
+            file: el.dataset.cwTriptychFile || ""
+          });
+        });
+      });
+    }
+
     function renderDistinctStylePoster() {
       const box = document.getElementById("cwDynamicPosterContainer");
       if (!box) return;
@@ -994,6 +1067,11 @@ async function bootstrapChengyuData() {
       const isDyn = cwState.motionMode === "dynamic";
       const stops = route.stops.map(si => city.landmarks[si] || city.landmarks[0]);
       const coordStr = fmtCoord(stops[0].lat, stops[0].lng, 4, city.region);
+      if (style.id === "realty-triptych") {
+        box.innerHTML = buildRealTriptychPoster(city, season, route, stops, isDyn);
+        bindTriptychLightbox();
+        return;
+      }
       const art = resolveCitywalkArtwork(city, style);
       const artMediaHtml = art.src
         ? `<img src="${art.src}" class="w-full h-full object-cover ${art.css}" alt="${city.name}·${style.name}海报" />`
@@ -1168,6 +1246,7 @@ async function bootstrapChengyuData() {
     }
 
     function renderCitywalkView() {
+      ensureCitywalkStyles();
       const city = getCwCity();
       const season = getCwSeason();
       const routes = getCwRoutes();
@@ -1321,9 +1400,11 @@ async function bootstrapChengyuData() {
       });
 
       const artCheck = resolveCitywalkArtwork(city, style);
-      const matchBadge = artCheck.isExactRef
-        ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-[#2A7F62]/12 text-[#2A7F62] text-[10px] font-bold">专属手绘原图</span>`
-        : `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-[#2A4B8D]/12 text-[#2A4B8D] text-[10px] font-bold">已锁定「${city.name}」专属地标画幅</span>`;
+      const matchBadge = style.id === "realty-triptych"
+        ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-[#2A7F62]/12 text-[#2A7F62] text-[10px] font-bold">路线 3 站真图直连</span>`
+        : artCheck.isExactRef
+          ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-[#2A7F62]/12 text-[#2A7F62] text-[10px] font-bold">专属手绘原图</span>`
+          : `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-[#2A4B8D]/12 text-[#2A4B8D] text-[10px] font-bold">已锁定「${city.name}」专属地标画幅</span>`;
       document.getElementById("cwStylePromptNote").innerHTML = `<strong class="text-[#161B1D]">${style.name}</strong>${matchBadge}<div class="mt-0.5">${style.desc}</div>`;
 
       renderDistinctStylePoster();
@@ -1368,6 +1449,8 @@ const map = new TMap.Map('geoMap', { center: new TMap.LatLng(39.91556, 116.39083
         const style = getCwStyle();
         const firstLm = city.landmarks[route.stops[0]] || city.landmarks[0];
         const resolved = resolveCitywalkArtwork(city, style);
+        const firstVerified = getVerifiedPoster(firstLm.id);
+        const posterImg = (style.id === "realty-triptych" && firstVerified) ? firstVerified.src : (resolved.src || "");
         state.collection.unshift({
           id: Date.now(),
           city: `${city.name}·${season.short}`,
@@ -1375,8 +1458,8 @@ const map = new TMap.Map('geoMap', { center: new TMap.LatLng(39.91556, 116.39083
           coords: fmtCoord(firstLm.lat, firstLm.lng, 4, city.region),
           perspective: `${route.dist} · ${cwState.motionMode === 'dynamic' ? '动态海报' : '静态海报'}`,
           style: style.name,
-          styleCss: resolved.css,
-          img: resolved.src || ""
+          styleCss: style.id === "realty-triptych" ? "" : resolved.css,
+          img: posterImg
         });
         document.getElementById("collectionCount").textContent = state.collection.length;
         showToast(`已生成「${city.name}${season.short} · ${route.title}」(${style.name}/${cwState.motionMode==='dynamic'?'动态':'静态'}) 并存入作品集`);
@@ -1390,6 +1473,45 @@ const map = new TMap.Map('geoMap', { center: new TMap.LatLng(39.91556, 116.39083
 [LAYOUT] ${style.desc}
 [FOODS] ${route.foods.join(' / ')}`;
         copyText(p, `已复制「${style.name}」完整生图指令`);
+      });
+
+      // 文字行程卡：城市 + 季节 + 路线 + 里程时长 + 3 站坐标 + 必吃美食（纯文本）
+      const cwCopyItineraryBtn = document.getElementById("cwCopyItineraryBtn");
+      if (cwCopyItineraryBtn) cwCopyItineraryBtn.addEventListener("click", () => {
+        const city = getCwCity(), season = getCwSeason(), route = getCwRoute();
+        const stops = route.stops.map(si => city.landmarks[si] || city.landmarks[0]);
+        const card = [
+          "【四季 Citywalk · 文字行程卡】",
+          `城市：${city.name}（${city.en}）`,
+          `季节：${season.name}`,
+          `路线：${route.title}`,
+          `里程时长：${route.dist} · ${route.dur}`,
+          "打卡点：",
+          ...stops.map((lm, i) => `${i + 1}. ${lm.name} — ${fmtCoord(lm.lat, lm.lng, 4, city.region)}`),
+          `沿途必吃：${route.foods.join("、")}`
+        ].join("\n");
+        copyText(card, "已复制文字行程卡");
+      });
+
+      // 海报预览灯箱放大：复用现有 openLightbox
+      const cwPosterLightboxBtn = document.getElementById("cwPosterLightboxBtn");
+      if (cwPosterLightboxBtn) cwPosterLightboxBtn.addEventListener("click", () => {
+        const box = document.getElementById("cwDynamicPosterContainer");
+        const previewImg = box ? box.querySelector("img") : null;
+        if (!previewImg || !previewImg.src) {
+          showToast("当前画风使用矢量路线图或坐标占位卡，暂无可放大的位图海报");
+          return;
+        }
+        const city = getCwCity(), route = getCwRoute(), style = getCwStyle();
+        const firstStop = city.landmarks[route.stops[0]] || city.landmarks[0];
+        openLightbox({
+          img: previewImg.src,
+          city: city.name,
+          landmark: route.title,
+          coords: fmtCoord(firstStop.lat, firstStop.lng, 4, city.region),
+          spec: `${style.name} · Citywalk 海报预览`,
+          file: ""
+        });
       });
 
       // Tencent Map Modal (null-safe)

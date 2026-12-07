@@ -1,0 +1,13 @@
+# Handoff generated files
+.handoff/HANDOFF_PACKET.md
+.handoff/INBOX.md
+.handoff/.backup/
+
+# Delivery artifacts & temporary outputs (never commit)
+*.zip
+.handoff/
+.wrangler/
+__pycache__/
+*.pyc
+.tmp/
+temp/
