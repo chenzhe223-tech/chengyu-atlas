@@ -163,7 +163,7 @@ def main():
                 print("[output] %s %dx%d q=%d" % (web_path.name, WEB_SIZE[0], WEB_SIZE[1], web_q))
 
                 print_img, print_backend = upscale_to(img, print_size, exe, src, temp_root)
-                print_path = print_dir / ("%s_hd_3k.jpg" % stem)
+                print_path = print_dir / ("%s_hd_%s.jpg" % (stem, args.mode))
                 save_jpg(print_img, print_path)
                 print("[output] %s %dx%d" % (print_path.name, print_size[0], print_size[1]))
 

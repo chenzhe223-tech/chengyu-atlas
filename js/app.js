@@ -915,7 +915,7 @@ async function bootstrapChengyuData() {
     // STRICT CITY-LOCKED ARTWORK RESOLVER: NEVER shows another city's image!
     function resolveCitywalkArtwork(city, style) {
       if (style.exactCityId === city.id && style.exactArt) {
-        return { src: style.exactArt, css: "", isExactRef: true };
+        return { src: window.resolveAsset(style.exactArt), css: "", isExactRef: true };
       }
       if (city.poster || city.closeup) {
         return { src: city.poster || city.closeup, css: style.gradeCss, isExactRef: false };
@@ -1003,12 +1003,14 @@ async function bootstrapChengyuData() {
         const verified = getVerifiedPoster(lm.id);
         const coord = fmtCoord(lm.lat, lm.lng, 4, city.region);
         if (verified && verified.src) {
+          const tierLabel = verified.tier === "hd-2k" ? "HD-2K 新标真图"
+            : (verified.tier === "legacy-unique" ? "旧版单点图" : "专属真图");
           return `
             <button type="button" class="cw-triptych-card" title="点击灯箱放大"
               data-cw-triptych-img="${verified.src}" data-cw-triptych-name="${lm.name}"
               data-cw-triptych-coord="${coord}" data-cw-triptych-file="${verified.file || ''}">
               <img src="${verified.src}" class="cw-triptych-photo" alt="${lm.name} · 已验收真图" />
-              <span class="cw-triptych-caption"><b>0${i + 1}</b>${lm.name}<small>已验收真图 · 点击放大</small></span>
+              <span class="cw-triptych-caption"><b>0${i + 1}</b>${lm.name}<small>${tierLabel} · 点击放大</small></span>
             </button>`;
         }
         return `

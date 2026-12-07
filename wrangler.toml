@@ -1,0 +1,5 @@
+# Chengyu Atlas — Workers deployment config.
+# Static assets are assembled per-run by scripts/deploy.ps1 into $env:TEMP
+# and passed via `wrangler deploy --assets <dist>`; no local dist path is pinned here.
+name = "chengyu-atlas"
+compatibility_date = "2026-12-07"

@@ -3,7 +3,9 @@
   Zero-Token gated Git commit & push script for Chengyu Atlas.
   Runs audit.ps1 first; blocks push if any broken file or collage reuse exists.
   -DeployWorker additionally assembles a clean static bundle in $env:TEMP,
-  deploys it with Wrangler, and verifies both public URLs return HTTP 200.
+  deploys it with Wrangler, verifies both public URLs return HTTP 200, and
+  asserts the live build actually contains the Stage-2 content signature
+  (cache-busted with ?v=<unix seconds>).
   Compatible with Windows PowerShell 5.1 (no && / ?? / -AsHashtable).
 .EXAMPLE
   .\scripts\deploy.ps1 -Message "feat: add Shanghai Rockbund & Xujiahui HD posters"
@@ -36,6 +38,34 @@ function Assert-Http200 {
     throw "HTTP $($Response.StatusCode) at $Url (expected 200)"
   }
   Write-Host ("  [200] {0} ({1} bytes)" -f $Url, $Response.RawContentLength) -ForegroundColor Green
+}
+
+function Assert-DeploySignature {
+  param([string]$BaseUrl)
+  $Stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+  $HtmlUrl = "{0}?v={1}" -f $BaseUrl, $Stamp
+  $Html = Invoke-WebRequest -Uri $HtmlUrl -Method Get -UseBasicParsing -TimeoutSec 30
+  if ($Html.StatusCode -ne 200) {
+    throw "HTTP $($Html.StatusCode) at $HtmlUrl (expected 200)"
+  }
+  $Body = [string]$Html.Content
+  foreach ($Marker in @("realty-triptych", "cwCopyItineraryBtn", "cwPosterLightboxBtn")) {
+    if ($Body.IndexOf($Marker, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+      throw "Stale live build: content signature '$Marker' missing at $HtmlUrl"
+    }
+  }
+  $JsonUrl = "{0}data/verified_posters.json?v={1}" -f $BaseUrl, $Stamp
+  $Json = Invoke-WebRequest -Uri $JsonUrl -Method Get -UseBasicParsing -TimeoutSec 30
+  if ($Json.StatusCode -ne 200) {
+    throw "HTTP $($Json.StatusCode) at $JsonUrl (expected 200)"
+  }
+  $Verified = $Json.Content | ConvertFrom-Json
+  foreach ($Id in @("sh11", "sh12")) {
+    if (-not $Verified.posters.PSObject.Properties.Name -contains $Id) {
+      throw "Live verified_posters.json is stale: '$Id' missing at $JsonUrl"
+    }
+  }
+  Write-Host "  [signature] stage2 markers + verified posters OK (cache-busted v=$Stamp)" -ForegroundColor Green
 }
 
 try {
@@ -83,8 +113,8 @@ try {
     Write-Host "`n[DryRun] Stopped before git add / commit / push." -ForegroundColor Yellow
     if ($DeployWorker) {
       Write-Host "[DryRun] Planned: git push origin $Branch" -ForegroundColor Yellow
-      Write-Host "[DryRun] Planned: wrangler deploy --name chengyu-atlas --assets $Dist --compatibility-date $(Get-Date -Format 'yyyy-MM-dd')" -ForegroundColor Yellow
-      Write-Host "[DryRun] Planned: HTTP 200 check x2 ($WorkerUrl , $VerifiedUrl)" -ForegroundColor Yellow
+      Write-Host "[DryRun] Planned: wrangler deploy --name chengyu-atlas --assets $Dist --compatibility-date $(Get-Date -Format 'yyyy-MM-dd') --keep-vars" -ForegroundColor Yellow
+      Write-Host "[DryRun] Planned: HTTP 200 check x2 + cache-busted Stage-2 signature check" -ForegroundColor Yellow
     }
     exit 0
   }
@@ -95,11 +125,15 @@ try {
   }
   $Step++
   Write-Host "[$Step/$TotalSteps] Staging and committing..." -ForegroundColor Cyan
-  git add index.html css js data assets/posters scripts
-  git commit -m $Message
-  if ($LASTEXITCODE -ne 0) {
-    Write-Host "Nothing to commit or commit returned non-zero." -ForegroundColor Yellow
-    exit $LASTEXITCODE
+  $Pending = git status --porcelain
+  if (-not [string]::IsNullOrWhiteSpace($Pending)) {
+    git add index.html css js data assets/posters scripts
+    git commit -m $Message
+    if ($LASTEXITCODE -ne 0) {
+      throw "git commit failed with code $LASTEXITCODE"
+    }
+  } else {
+    Write-Host "  Working tree clean; skipping commit and continuing." -ForegroundColor Yellow
   }
 
   # ---------- 5. Push ----------
@@ -116,7 +150,7 @@ try {
     $Step++
     $CompatDate = Get-Date -Format 'yyyy-MM-dd'
     Write-Host "[$Step/$TotalSteps] Wrangler deploy (compatibility-date $CompatDate)..." -ForegroundColor Cyan
-    & wrangler deploy --name chengyu-atlas --assets $Dist --compatibility-date $CompatDate
+    & wrangler deploy --name chengyu-atlas --assets $Dist --compatibility-date $CompatDate --keep-vars
     if ($LASTEXITCODE -ne 0) {
       throw "wrangler deploy failed with code $LASTEXITCODE"
     }
@@ -125,7 +159,8 @@ try {
     Write-Host "[$Step/$TotalSteps] Verifying public URLs..." -ForegroundColor Cyan
     Assert-Http200 -Url $WorkerUrl
     Assert-Http200 -Url $VerifiedUrl
-    Write-Host "`n[SUCCESS] Worker deployed and both URLs returned HTTP 200." -ForegroundColor Green
+    Assert-DeploySignature -BaseUrl $WorkerUrl
+    Write-Host "`n[SUCCESS] Worker deployed; both URLs HTTP 200 and Stage-2 signature live." -ForegroundColor Green
   }
 } finally {
   Pop-Location

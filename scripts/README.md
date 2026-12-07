@@ -7,7 +7,7 @@
 - `powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 -DryRun` — 部署预演：只跑审计 + 状态检查，不 add/commit/push。
 - `powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 -DryRun -DeployWorker` — Worker 部署预演：审计 + 在 `$env:TEMP\chengyu_deploy_dist` 组装纯净产物 + 打印待执行指令。
 - `powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 -DeployWorker -Message "chore: batch import"` — 审计 → 纯净产物 → commit/push → `wrangler deploy` → 首页与 `/data/verified_posters.json` HTTP 200 校验。
-- `python scripts\upscale_posters.py --input assets\posters\lm_sh_wukang.webp --out $env:TEMP\chengyu_upscale_test --mode 3k` — 3:4 竖图超分：输出 1792×2400 WebP（≤1500KB）与 2688×3600 JPG + report.json；`--mode 4k` 输出 3584×4800 JPG。
+- `python scripts\upscale_posters.py --input assets\posters\lm_sh_wukang.webp --out $env:TEMP\chengyu_upscale_test --mode 3k` — 3:4 竖图超分：输出 1792×2400 WebP（≤1500KB）与 2688×3600 `<stem>_hd_3k.jpg` + report.json；`--mode 4k` 输出 3584×4800 `<stem>_hd_4k.jpg`。
 
 > 所有 PS 脚本禁用 `&&`/`??`/`-AsHashtable`；写 JSON 统一 `[Text.UTF8Encoding]::new($false)`（无 BOM）。
 > `upscale_posters.py` 优先调用 `realesrgan-ncnn-vulkan`，未安装或调用失败时降级 Pillow Lanczos + USM，并在日志与 report.json 中注明后端。
