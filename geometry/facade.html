@@ -1,9 +1,10 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>武康大楼 · 立面校验</title>
 <style>body{margin:0;background:#101e2b;color:#dae4eb;font:15px system-ui}main{display:flex;align-items:center;justify-content:center;gap:4vw;min-height:100vh}canvas{width:min(56vw,70vh);border-radius:8px}section{max-width:330px;padding:16px}small,a{color:#edb384}button{padding:12px;margin:4px;background:#24394d;border:0;color:white;border-radius:6px;cursor:pointer}button.active{background:#b45236}input{width:100%}p{line-height:1.7}@media(max-width:760px){main{flex-direction:column}canvas{width:95vw}}</style>
-<main><canvas id="art" width="1080" height="1440"></canvas><section><small>SHANGHAI　/　SH5　　BY DAVYLAB</small><h1>武康大楼 · 立面校验</h1><div id="shots"></div><p>俯角 <output id="angle"></output>°</p><input aria-label="俯角" id="pitch" type="range" min="10" max="45"><p id="status">读取建筑轮廓中…</p><button id="save">导出当前 PNG</button><p>橙色为主楼，邻楼仅显示占地。窗列、阳台、拱券及层高为参数化示意，尚未实测。道路显示中心线。</p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></section></main>
+<main><canvas id="art" width="1080" height="1440"></canvas><section><small>SHANGHAI　/　SH5　　BY DAVYLAB</small><h1>武康大楼 · 立面校验</h1><div id="shots"></div><p>俯角 <output id="angle"></output>°</p><input aria-label="俯角" id="pitch" type="range" min="10" max="45"><p>方位角 <output id="bearing"></output>° · 正北为 0°</p><input aria-label="方位角" type="range" id="yaw" min="-20" max="60">
+<p><label><input style="width:auto" type="checkbox" checked id="contextLayer"> 街景示意</label>　<button id="resetCam">恢复镜头</button></p><p id="status">读取建筑轮廓中…</p><button id="save">导出当前 PNG</button><p>橙色为主楼，邻楼仅显示占地。窗列、阳台、拱券及层高为参数化示意，尚未实测。武康路按报道的 15.2 米路幅示意，淮海中路仅用 3 米示意线带。其他道路宽度、行人和灯光为示意。关闭街景可核对中心线。<a href="https://www.jfdaily.com/wx/detail.do?id=55060">路幅来源</a></p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></section></main>
 <script>
 const ctx=art.getContext('2d'), stone='#e1d5c7', ink='#193040', light='#ffc483';
-const shotsList=[['近距鸟瞰',35,79,0,0,12],['街区鸟瞰',40,160,0,0,10],['建筑近照',18,59,0,0,14],['局部特写',12,14,-24,-23,15],['骑楼街角',15,23,-22,-22,5]];
+const shotsList=[['近距鸟瞰',35,79,0,0,12],['街区鸟瞰',40,160,0,0,10],['建筑近照',18,59,0,0,14],['局部特写',12,14,-24,-23,15],['骑楼街角',15,23,-22,-22,5],['武康路纵深',25,57,-20,-5,10,29],['骑楼生活',17,12,-17,-24,2,0],['船头正面',12,39,-25,-25,19,42]];
 let current=0, scene, walls;
 function box(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
 function poly(p,col,line){
@@ -13,14 +14,19 @@ function poly(p,col,line){
 }
 function facade(w){
  const {length:L,bays:N,id}=w, step=L/N;
- box(0,0,L,30,'#b85b42');box(0,0,L,8,stone);box(0,26.4,L,3.6,stone);
+ box(0,0,L,30,id===16?'#ac553f':'#904534');box(0,0,L,8,stone);box(0,26.4,L,3.6,stone);
  for(let j=0;j<N;j++){
   const x=(j+.5)*step,r=step*.37;
   ctx.save();ctx.translate(x,0);
   ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(-r,5);ctx.arc(0,5,r,Math.PI,0,true);ctx.lineTo(r,0);ctx.clip();
   box(-r,0,2*r,8,ink);box(-r+.17,.1,2*r-.34,6.8,light);
   for(const y of [2.7,4.7])box(-r,y,2*r,.09,ink);
-  box(-.045,0,.09,5,ink);ctx.restore();
+  box(-.045,0,.09,5,ink);
+  for(let h of [.2,1.3,2.4]){
+   box(-r,h,2*r,.07,'#986342');
+   for(let k=-2;k<=2;k++)box(k*r*.3-.1,h+.08,.2,.28+((j+k+4)%3)*.12,'#d29055');
+  }
+  box(-.03,4.8,.06,2,ink);ctx.fillStyle='#fff2c0';ctx.beginPath();ctx.arc(0,4.7,.28,0,Math.PI*2);ctx.fill();ctx.restore();
   for(let f=3;f<=8;f++){
    let z=8+(f-3)*3.68,b=Math.min(1.65,step*.59);
    box(x-b/2,z+.28,b,2.64,ink);
@@ -38,27 +44,59 @@ function facade(w){
  }
  for(let z of [7.8,26.23,29.7])box(0,z,L,.3,'#faf0db');
 }
+function streets(project,s,a,b){
+ const roads=scene.filter(w=>w.road&&w.name);
+ ctx.save();
+ ctx.transform(s*Math.cos(b),-s*Math.sin(a)*Math.sin(b),-s*Math.sin(b),-s*Math.sin(a)*Math.cos(b),...project([0,0]));
+ ctx.lineJoin=ctx.lineCap='round';
+ for(const pass of [0,1,2])for(const w of roads){
+  const width=w.name==='武康路'?15.2:w.name==='淮海中路'?8:13;
+  ctx.beginPath();w.xy.forEach(pt=>ctx.lineTo(...pt));
+  ctx.setLineDash(pass===2?[2,3]:[]);
+  ctx.lineWidth=[width,width-5,.12][pass];
+  ctx.strokeStyle=['#d1c9bd','#293f50','#8194a2'][pass];ctx.stroke();
+ }
+ ctx.restore()
+}
+function people(project,s){
+ // Local presentation offsets along the long southern edge, independent of camera.
+ const w=walls[16], [x,y]=w.v, dx=(w.u[0]-x)/w.length,dy=(w.u[1]-y)/w.length;
+ for(const [i,t] of [1,3,3.8,7,10,11,16,21,22,26,35,41,44,50,53].entries()){
+  let offset=.5+i%3*.22;
+  const [u,v]=project([x+t*dx+dy*offset,y+t*dy-dx*offset]);
+  ctx.save();ctx.translate(u,v);ctx.scale(s,s);
+  for(let k of [-1,1])box(k*.1-.04,-.65,.09,.65,ink);
+  poly([[-.17,-1.38],[.17,-1.38],[.24,-.5],[-.23,-.5]],['#a24e36',ink,'#536879','#d1ab86'][i%4]);
+  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(0,-1.53,.16,0,2*Math.PI);ctx.fill();ctx.restore();
+ }
+}
 function draw(){
  const [label,_,span,cx,cy,cz]=shotsList[current],a=+pitch.value*Math.PI/180,s=1080/span;
  angle.value=pitch.value;
- function project([x,y],z=0){return [540+s*(x-cx),720-s*((y-cy)*Math.sin(a)+(z-cz)*Math.cos(a))]}
+ const b=Number(yaw.value)*Math.PI/180;
+ bearing.value=yaw.value;
+ function depth([x,y]){return (x-cx)*Math.sin(b)+(y-cy)*Math.cos(b)}
+ function project([x,y],z=0){return [540+s*((x-cx)*Math.cos(b)-(y-cy)*Math.sin(b)),720-s*(depth([x,y])*Math.sin(a)+(z-cz)*Math.cos(a))]}
  box(0,0,1080,1440,'#b6c4cc');
  for(const w of scene){
-  if(w.id===293434151)continue;
+  if(w.id===293434151||contextLayer.checked&&w.road)continue;
   poly(w.xy.map(p=>project(p)),w.road?null:'#95a9b7',w.road?'#41586b':'#829aa9')
  }
- for(const w of walls){
+ if(contextLayer.checked)streets(project,s,a,b);
+ const order=w=>depth(w.u)+depth(w.v);
+ for(const w of [...walls].sort((u,v)=>order(v)-order(u))){
   const [x,y]=project(w.u),[X,Y]=project(w.v);
   if(X>=x)continue;
   ctx.save();ctx.setTransform((X-x)/w.length,(Y-y)/w.length,0,-s*Math.cos(a),x,y);
   facade(w);ctx.restore()
  }
  poly(walls.map(w=>project(w.u,30)),'#657f91','#f3e5d6');
+ if(contextLayer.checked&&Number(yaw.value)<35)people(project,s);
  ctx.font='22px sans-serif';ctx.fillStyle=ink;ctx.fillText('WUKANG   /   STUDY     '+label+'    '+pitch.value+'°',32,50);
  box(0,1384,1080,56,ink);ctx.fillStyle='white';ctx.fillText('© OpenStreetMap contributors   ·   openstreetmap.org/copyright',24,1420);ctx.fillText('By DAVYLAB',901,1420);
  document.querySelectorAll('#shots button').forEach((b,i)=>b.classList.toggle('active',i===current))
 }
-function select(i){current=i;pitch.value=shotsList[i][1];draw()}
+function select(i){current=i;pitch.value=shotsList[i][1];yaw.value=shotsList[i][6]||0;draw()}
 (window.snapshot ? Promise.resolve(window.snapshot) : fetch('scene.json').then(r=>r.json())).then(data=>{
  if(data.crs!=='EPSG:4326'||data.axis!=='lon,lat')throw Error('坐标系不匹配');
  scene=data.ways.map(w=>({...w,xy:w.points.map(([x,y])=>[(x-121.43370)*95300,(y-31.20622)*110870])}));
@@ -67,8 +105,8 @@ function select(i){current=i;pitch.value=shotsList[i][1];draw()}
  const p=target.xy;
  walls=p.slice(1).map((v,id)=>{let u=p[id],length=Math.hypot(v[0]-u[0],v[1]-u[1]);return {id,u,v,length,bays:Math.max(1,Math.round(length/3.65))}});
  shotsList.forEach(([title],i)=>{let b=document.createElement('button');b.textContent=title;b.onclick=()=>select(i);shots.append(b)});
- pitch.oninput=draw;select(0);
+ resetCam.onclick=()=>select(current);yaw.oninput=contextLayer.onchange=pitch.oninput=draw;select(0);
  document.querySelector('#status').textContent='同一轮廓 · '+walls.length+' 段墙面 · 8 层';
- save.onclick=()=>{let a=document.createElement('a');a.href=art.toDataURL();a.download='sh5-study-'+current+'-'+pitch.value+'.png';a.click()}
+ save.onclick=()=>{let a=document.createElement('a');a.href=art.toDataURL();a.download='sh5-study-'+current+'-'+pitch.value+'-'+yaw.value+'.png';a.click()}
 }).catch(e=>document.querySelector('#status').textContent=e.message)
 </script></html>

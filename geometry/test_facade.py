@@ -15,12 +15,19 @@ class Viewer(unittest.TestCase):
    page.wait_for_selector('#shots button',timeout=4000)
    initial=page.evaluate('JSON.stringify(walls)')
    hashes=[]
-   for i in range(5):
+   for i in range(8):
     page.locator('#shots button').nth(i).click()
     hashes.append(page.evaluate('art.toDataURL()'))
     self.assertEqual(initial,page.evaluate('JSON.stringify(walls)'))
     page.locator('canvas').screenshot(path='/tmp/shot%d.png'%i)
-   self.assertEqual(len(set(hashes)),5)
+   self.assertEqual(len(set(hashes)),8)
+   page.evaluate("yaw.value=40;pitch.value=30;draw()")
+   self.assertNotEqual(hashes[-1],page.evaluate("art.toDataURL()"))
+   page.click("#resetCam")
+   self.assertEqual(hashes[-1],page.evaluate("art.toDataURL()"))
+   page.click("#contextLayer")
+   self.assertNotEqual(hashes[-1],page.evaluate("art.toDataURL()"))
+   page.click("#contextLayer")
    page.evaluate('select(0)')
    self.assertEqual(hashes[0],page.evaluate('art.toDataURL()'))
    with page.expect_download() as f: page.click('#save')
@@ -29,3 +36,11 @@ class Viewer(unittest.TestCase):
    page.wait_for_selector("#shots button")
    self.assertEqual(hashes[0],page.evaluate("art.toDataURL()"))
    b.close()
+
+class StreetCheck(unittest.TestCase):
+ def test_display_clearance(self):
+  from clearance import measure,gap
+  self.assertEqual(gap((0,0),(1,1),(1,0),(0,1)),0)
+  for road,meters in measure().items():
+   width={'武康路':10.2,'淮海中路':3}.get(road,8)
+   self.assertGreater(meters,width/2+0.95,road)
