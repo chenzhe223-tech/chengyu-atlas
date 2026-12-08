@@ -6,3 +6,6 @@ plan 为正北朝上的平面，near 和 district 为同一轮廓的 35°、40°
 数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，scene.json 遵循 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。[原始范围](https://api.openstreetmap.org/api/0.6/map?bbox=121.431,31.205,121.435,31.208)，仅提取 way，不含关系面。楼体 [293434151](https://www.openstreetmap.org/way/293434151)。sh5 为轮廓内选点，非测量中心。道路存在测试不能证明拓扑正确。独立控制点、建筑图纸与实景校验未完成，禁止标记地理通过。
 
 重提取需 Pillow、numpy。python geometry/build.py area.osm master.png V01.png … V08.png 。style.json 按母版及八镜头顺序记录原图 SHA256、540×720 灰度百分位、水平相邻亮度差超过24的比例、12色占比。仅用作诊断，不同景别须分组校准。原图不入库。更新数据后先审查差异再更新投影基准。
+
+## 立面校验
+通过静态服务器打开 facade.html，或运行 python offline.py 后直接打开 Wukang.html。两版均支持五档构图、俯角调整和 PNG 导出。视线固定朝北，按当前顺时针轮廓剔除背面。约 3.65 米窗距、8 米基座及构件排布是示意，不能用作实测。浏览器测试需要 pip install playwright 和 playwright install chromium，或设置 CHROMIUM 为本机可执行路径。

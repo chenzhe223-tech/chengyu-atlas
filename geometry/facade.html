@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>武康大楼 · 立面校验</title>
+<style>body{margin:0;background:#101e2b;color:#dae4eb;font:15px system-ui}main{display:flex;align-items:center;justify-content:center;gap:4vw;min-height:100vh}canvas{width:min(56vw,70vh);border-radius:8px}section{max-width:330px;padding:16px}small,a{color:#edb384}button{padding:12px;margin:4px;background:#24394d;border:0;color:white;border-radius:6px;cursor:pointer}button.active{background:#b45236}input{width:100%}p{line-height:1.7}@media(max-width:760px){main{flex-direction:column}canvas{width:95vw}}</style>
+<main><canvas id="art" width="1080" height="1440"></canvas><section><small>SHANGHAI　/　SH5　　BY DAVYLAB</small><h1>武康大楼 · 立面校验</h1><div id="shots"></div><p>俯角 <output id="angle"></output>°</p><input aria-label="俯角" id="pitch" type="range" min="10" max="45"><p id="status">读取建筑轮廓中…</p><button id="save">导出当前 PNG</button><p>橙色为主楼，邻楼仅显示占地。窗列、阳台、拱券及层高为参数化示意，尚未实测。道路显示中心线。</p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></section></main>
+<script>
+const ctx=art.getContext('2d'), stone='#e1d5c7', ink='#193040', light='#ffc483';
+const shotsList=[['近距鸟瞰',35,79,0,0,12],['街区鸟瞰',40,160,0,0,10],['建筑近照',18,59,0,0,14],['局部特写',12,14,-24,-23,15],['骑楼街角',15,23,-22,-22,5]];
+let current=0, scene, walls;
+function box(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
+function poly(p,col,line){
+ ctx.beginPath();p.forEach(([x,y])=>ctx.lineTo(x,y));
+ if(col){ctx.fillStyle=col;ctx.fill()}
+ if(line){ctx.strokeStyle=line;ctx.lineWidth=1.5;ctx.stroke()}
+}
+function facade(w){
+ const {length:L,bays:N,id}=w, step=L/N;
+ box(0,0,L,30,'#b85b42');box(0,0,L,8,stone);box(0,26.4,L,3.6,stone);
+ for(let j=0;j<N;j++){
+  const x=(j+.5)*step,r=step*.37;
+  ctx.save();ctx.translate(x,0);
+  ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(-r,5);ctx.arc(0,5,r,Math.PI,0,true);ctx.lineTo(r,0);ctx.clip();
+  box(-r,0,2*r,8,ink);box(-r+.17,.1,2*r-.34,6.8,light);
+  for(const y of [2.7,4.7])box(-r,y,2*r,.09,ink);
+  box(-.045,0,.09,5,ink);ctx.restore();
+  for(let f=3;f<=8;f++){
+   let z=8+(f-3)*3.68,b=Math.min(1.65,step*.59);
+   box(x-b/2,z+.28,b,2.64,ink);
+   box(x-b/2+.1,z+.38,b-.2,2.42,(id*7+j*5+f*3)%11<5?light:'#536b79');
+   box(x-.045,z+.3,.09,2.56,ink);box(x-b/2,z+2.32,b,.09,ink);
+   box(x-b/2-.12,z+.16,b+.24,.13,stone);
+   if(f===3)poly([[x-b*.65,z+3],[x,z+3.48],[x+b*.65,z+3]],stone);
+   if(f===8||f>3&&(j%3===1||N===1)){
+    let width=f===8?step:Math.min(step*.91,b+.59);
+    box(x-width/2,z,width,.18,stone);
+    for(let k=0;k<12;k++)box(x-width/2+width*k/12,z+.18,.045,.85,ink);
+    box(x-width/2,z+1,width,.09,ink);
+   }
+  }
+ }
+ for(let z of [7.8,26.23,29.7])box(0,z,L,.3,'#faf0db');
+}
+function draw(){
+ const [label,_,span,cx,cy,cz]=shotsList[current],a=+pitch.value*Math.PI/180,s=1080/span;
+ angle.value=pitch.value;
+ function project([x,y],z=0){return [540+s*(x-cx),720-s*((y-cy)*Math.sin(a)+(z-cz)*Math.cos(a))]}
+ box(0,0,1080,1440,'#b6c4cc');
+ for(const w of scene){
+  if(w.id===293434151)continue;
+  poly(w.xy.map(p=>project(p)),w.road?null:'#95a9b7',w.road?'#41586b':'#829aa9')
+ }
+ for(const w of walls){
+  const [x,y]=project(w.u),[X,Y]=project(w.v);
+  if(X>=x)continue;
+  ctx.save();ctx.setTransform((X-x)/w.length,(Y-y)/w.length,0,-s*Math.cos(a),x,y);
+  facade(w);ctx.restore()
+ }
+ poly(walls.map(w=>project(w.u,30)),'#657f91','#f3e5d6');
+ ctx.font='22px sans-serif';ctx.fillStyle=ink;ctx.fillText('WUKANG   /   STUDY     '+label+'    '+pitch.value+'°',32,50);
+ box(0,1384,1080,56,ink);ctx.fillStyle='white';ctx.fillText('© OpenStreetMap contributors   ·   openstreetmap.org/copyright',24,1420);ctx.fillText('By DAVYLAB',901,1420);
+ document.querySelectorAll('#shots button').forEach((b,i)=>b.classList.toggle('active',i===current))
+}
+function select(i){current=i;pitch.value=shotsList[i][1];draw()}
+(window.snapshot ? Promise.resolve(window.snapshot) : fetch('scene.json').then(r=>r.json())).then(data=>{
+ if(data.crs!=='EPSG:4326'||data.axis!=='lon,lat')throw Error('坐标系不匹配');
+ scene=data.ways.map(w=>({...w,xy:w.points.map(([x,y])=>[(x-121.43370)*95300,(y-31.20622)*110870])}));
+ const target=scene.find(w=>w.id===293434151);
+ if(target.levels!=='8')throw Error('层数不符');
+ const p=target.xy;
+ walls=p.slice(1).map((v,id)=>{let u=p[id],length=Math.hypot(v[0]-u[0],v[1]-u[1]);return {id,u,v,length,bays:Math.max(1,Math.round(length/3.65))}});
+ shotsList.forEach(([title],i)=>{let b=document.createElement('button');b.textContent=title;b.onclick=()=>select(i);shots.append(b)});
+ pitch.oninput=draw;select(0);
+ document.querySelector('#status').textContent='同一轮廓 · '+walls.length+' 段墙面 · 8 层';
+ save.onclick=()=>{let a=document.createElement('a');a.href=art.toDataURL();a.download='sh5-study-'+current+'-'+pitch.value+'.png';a.click()}
+}).catch(e=>document.querySelector('#status').textContent=e.message)
+</script></html>
