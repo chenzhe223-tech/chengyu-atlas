@@ -32,7 +32,7 @@ class Viewer(unittest.TestCase):
    self.assertEqual(hashes[0],page.evaluate('art.toDataURL()'))
    with page.expect_download() as f: page.click('#save')
    self.assertGreater(f.value.path().stat().st_size,10000)
-   page.goto((Path(__file__).parent/"Wukang.html").resolve().as_uri())
+   page.goto((Path(__file__).parent/"engineering.html").resolve().as_uri())
    page.wait_for_selector("#shots button")
    self.assertEqual(hashes[0],page.evaluate("art.toDataURL()"))
    b.close()

@@ -3,4 +3,4 @@ import json
 d=Path(__file__).parent
 scene=json.loads((d/'scene.json').read_text())
 payload=json.dumps(scene,separators=(',',':')).replace('<',r'\u003c')
-(d/'Wukang.html').write_text((d/'facade.html').read_text().replace('<script>','<script>window.snapshot='+payload+';\n'))
+(d/'engineering.html').write_text((d/'facade.html').read_text().replace('<script>','<script>window.snapshot='+payload+';\n'))
