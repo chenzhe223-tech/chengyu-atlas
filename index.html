@@ -323,7 +323,7 @@
 
         <!-- LEFT (6 cols): Real Geographic Route Map + Check-In Stops & Must-Eat Foods -->
         <div class="xl:col-span-6 space-y-4">
-          <div class="bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden">
+          <div class="relative bg-white rounded-2xl border border-[#161B1D]/10 overflow-hidden">
             <div class="px-4 py-2.5 bg-[#161B1D] text-white flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span id="cwMapBadge" class="px-2 py-0.5 rounded bg-[#C93B2B] text-[10px] font-bold font-mono-num">春季 · 01</span>
@@ -336,6 +336,7 @@
               </div>
             </div>
             <div id="cwRouteMap" class="w-full h-[320px] sm:h-[360px]"></div>
+            <div id="cwMapStatus" class="cw-map-status hidden"></div>
           </div>
 
           <!-- Stops & Must-Eat Food Dual Panel -->

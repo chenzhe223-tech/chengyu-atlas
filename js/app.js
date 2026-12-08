@@ -891,6 +891,15 @@ async function bootstrapChengyuData() {
     };
     let cwMap = null;
     let cwRouteLayer = null;
+    // Basemap candidates: primary uses the reachable ArcGIS "server" host (WGS-84,
+    // same light-gray canvas); OSM is a WGS-84 fallback. Both keep the WGS-84 pins aligned.
+    const CW_BASEMAPS = [
+      { id: "esri-light", url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", opts: { maxZoom: 18, maxNativeZoom: 18, crossOrigin: true }, label: "浅灰底图" },
+      { id: "osm", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", opts: { maxZoom: 19, maxNativeZoom: 19, crossOrigin: true }, label: "OSM 底图" }
+    ];
+    let cwBaseIdx = 0;
+    let cwTileLayer = null;
+    let cwTileStat = { loaded: 0, errors: 0 };
 
     function getCwCity() { return CITIES.find(c => c.id === cwState.cityId) || CITIES[0]; }
     function getCwSeason() { return SEASONS.find(s => s.id === cwState.seasonId) || SEASONS[0]; }
@@ -961,12 +970,48 @@ async function bootstrapChengyuData() {
         </div>`;
     }
 
+    function cwMapStatus(text, kind) {
+      const el = document.getElementById("cwMapStatus");
+      if (!el) return;
+      if (!text) { el.classList.add("hidden"); return; }
+      el.textContent = text;
+      el.classList.toggle("is-warn", kind === "warn");
+      el.classList.toggle("is-ok", kind === "ok");
+      el.classList.remove("hidden");
+    }
+
+    function cwAttachBasemap() {
+      if (cwTileLayer && cwMap.hasLayer(cwTileLayer)) cwMap.removeLayer(cwTileLayer);
+      const def = CW_BASEMAPS[cwBaseIdx];
+      cwTileStat = { loaded: 0, errors: 0 };
+      cwMapStatus(`底图加载中 · ${def.label}`, "warn");
+      cwTileLayer = L.tileLayer(def.url, def.opts).addTo(cwMap);
+      cwTileLayer.on("tileload", () => {
+        cwTileStat.loaded++;
+        if (cwTileStat.loaded >= 2) cwMapStatus(`底图已加载 · ${def.label} · WGS-84`, "ok");
+      });
+      cwTileLayer.on("tileerror", () => {
+        cwTileStat.errors++;
+        // Only fall back when nothing has rendered yet (avoid flipping on a single stale tile).
+        if (cwTileStat.loaded === 0 && cwTileStat.errors >= 4) {
+          if (cwBaseIdx < CW_BASEMAPS.length - 1) {
+            cwBaseIdx++;
+            cwAttachBasemap();
+          } else {
+            cwMapStatus("底图瓦片不可达 · 已保留站点与路线，可点右上角查验坐标", "warn");
+          }
+        }
+      });
+      // Bring route overlays back above the freshly inserted tile pane.
+      if (cwRouteLayer && !cwMap.hasLayer(cwRouteLayer)) cwRouteLayer.addTo(cwMap);
+    }
+
     function initCwMap() {
       if (cwMap) return;
       const city = getCwCity();
       cwMap = L.map("cwRouteMap", { zoomControl: true, attributionControl: false }).setView(city.center, city.zoom);
-      L.tileLayer("https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18 }).addTo(cwMap);
       cwRouteLayer = L.layerGroup().addTo(cwMap);
+      cwAttachBasemap();
     }
 
     function renderCwMapRoute() {
