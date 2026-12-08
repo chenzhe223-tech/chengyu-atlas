@@ -134,7 +134,7 @@ async function bootstrapChengyuData() {
 [FRAMING]  3:4 vertical full-bleed composition, 0% sky, edge-to-edge real road network, bridges & roofscape, ZERO collage
 [STYLE]    Photorealistic architectural poster, ZERO anime outline, ZERO tilt-shift blur, crisp global focus
 [COLOR]    60/30/10 warm golden afternoon daylight palette, vibrant urban street vitality
-[VERIFY]   Pre-checked against ArcGIS World_Imagery + OpenStreetMap road/bridge/orientation & pedestrian/vehicle right-of-way
+[VERIFY]   Verify footprint, roads, orientation and access against independent evidence before approval. Flag missing data.
 [SUBJECT]  ${lm.anchor}`;
     }
     function buildPowerShellCommand(city, lm) {
